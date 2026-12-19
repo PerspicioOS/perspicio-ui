@@ -1,0 +1,14 @@
+perspicio-ui (0.1.0) unstable; urgency=medium
+
+  * Primeira versão. Componentes extraídos do Fine 0.1.3 e do Iris 0.1.0, com
+    aparência idêntica (conferida pixel a pixel): tema, janela Liquid Glass com
+    desfoque, barra de título, botões de janela, PillButton, ToolbarButton,
+    campos de texto e de pesquisa, controle deslizante, barra e cartão de
+    progresso, aviso, menus, caixas de diálogo (confirmação, entrada de texto,
+    Sobre), barra lateral, painel, separador e estado vazio.
+  * Novo: foco pelo teclado e nomes para leitores de tela nos botões;
+    animações reduzidas (segue o KDE) e transparência reduzida.
+  * Perspicio UI Gallery.
+  * Licença MIT.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Sat, 19 Dec 2026 12:00:00 -0300

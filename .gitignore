@@ -1,0 +1,11 @@
+build/
+build-*/
+obj-*/
+debian/.debhelper/
+debian/debhelper-build-stamp
+debian/files
+debian/*.substvars
+debian/qml6-module-perspicio-ui/
+debian/perspicio-ui-gallery/
+*.user
+.qtcreator/

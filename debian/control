@@ -1,0 +1,45 @@
+Source: perspicio-ui
+Section: libs
+Priority: optional
+Maintainer: Perspicio OS <contato@perspicio.invalid>
+Build-Depends: debhelper-compat (= 13),
+               cmake (>= 3.21),
+               ninja-build,
+               pkg-config,
+               qt6-base-dev (>= 6.7),
+               qt6-declarative-dev (>= 6.7),
+               qt6-declarative-dev-tools (>= 6.7),
+               libkf6windowsystem-dev
+Standards-Version: 4.7.0
+Homepage: https://github.com/PerspicioOS/perspicio-ui
+Vcs-Git: https://github.com/PerspicioOS/perspicio-ui.git
+Rules-Requires-Root: no
+
+Package: qml6-module-perspicio-ui
+Architecture: any
+Multi-Arch: same
+Depends: ${shlibs:Depends}, ${misc:Depends},
+         qml6-module-qtquick,
+         qml6-module-qtquick-controls,
+         qml6-module-qtquick-layouts,
+         qml6-module-qtquick-templates,
+         qml6-module-qtquick-window,
+         qml6-module-qtqml-workerscript
+Description: Perspicio UI - biblioteca de interfaces do Perspicio OS (módulo QML)
+ Componentes visuais compartilhados pelos aplicativos nativos do Perspicio OS:
+ tema claro e escuro, janela Liquid Glass com desfoque do KWin, barra de
+ título, botões, campos, menus, caixas de diálogo, barra lateral e avisos.
+ .
+ Os aplicativos usam com "import Perspicio.UI". Sem rede, sem telemetria.
+
+Package: perspicio-ui-gallery
+Section: devel
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends},
+         qml6-module-perspicio-ui (= ${binary:Version}),
+         libqt6svg6
+Description: Perspicio UI Gallery - vitrine dos componentes do Perspicio UI
+ Ferramenta de desenvolvimento para ver e testar todos os componentes do
+ Perspicio UI nos temas claro e escuro antes de usá-los nos aplicativos.
+ Pacote opcional: não faz parte da instalação padrão nem da ISO do
+ Perspicio OS e não é necessário para usar nenhum aplicativo.
