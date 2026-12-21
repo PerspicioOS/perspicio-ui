@@ -3,13 +3,15 @@ import QtQuick.Controls.Basic
 import Perspicio.UI
 
 // Item de menu. Itens invisíveis não ocupam espaço.
+// 0.1.1: sem clip (cada item virava um lote de desenho separado na GPU) e sem o indicador
+// de "marcado" do estilo Basic, que era criado em todo item e nunca aparecia.
 MenuItem {
     id: control
 
     implicitWidth: Theme.menuWidth - Theme.menuPadding * 2
     implicitHeight: visible ? Theme.menuItemHeight : 0
     height: visible ? implicitHeight : 0
-    clip: true
+    indicator: null
 
     contentItem: Text {
         text: control.text

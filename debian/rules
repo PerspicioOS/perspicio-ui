@@ -7,6 +7,6 @@ override_dh_auto_configure:
 	dh_auto_configure -- -DCMAKE_BUILD_TYPE=Release -DPERSPICIO_UI_BLUR=ON
 
 override_dh_auto_test:
-	# Testes em C++ (não precisam de tela). Os testes QML rodam com "ctest -R quick",
+	# Testes em C++ (não precisam de tela nem do KDE). Os testes QML rodam com "ctest -R quick",
 	# veja docs/TESTS.md.
-	cd obj-$(DEB_HOST_GNU_TYPE) && ctest --output-on-failure -R native
+	cd obj-$(DEB_HOST_GNU_TYPE) && ctest --output-on-failure -R "native|blur"

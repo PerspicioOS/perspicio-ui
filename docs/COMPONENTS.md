@@ -1,9 +1,10 @@
-# Perspicio UI 0.1.0 — Referência dos componentes
+# Perspicio UI 0.1.1 — Referência dos componentes
 
 Esta é a **interface pública** da biblioteca. Mudanças incompatíveis no que está aqui só
 acontecem em nova versão "do meio" (0.x), com aviso e caminho de migração.
 
-Todos os componentes vêm com `import Perspicio.UI`. Origem: **F** = Fine 0.1.3,
+Todos os componentes vêm com `import Perspicio.UI`. Membros que começam com `_`
+(`_focusRing`, `_built`, `_field`, `_onScreen`) são internos: não use nos apps. Origem: **F** = Fine 0.1.3,
 **I** = Iris 0.1.0, **novo** = criado na biblioteca.
 
 ---
@@ -115,8 +116,8 @@ padrão = glyph; descreva a ação, ex. "Voltar"). Sinal: `clicked()`.
 `Slider` fino (trilho de 4 px, alça de 16). Herda a API do `Slider`.
 
 ### GlassProgressBar · F
-Barra de 8 px. `value` (0 a 1; negativo = indeterminado), `running` (desligue quando
-escondida), `indeterminate` (leitura).
+Barra de 8 px. `value` (0 a 1; negativo = indeterminado), `running`, `indeterminate` (leitura).
+Desde a 0.1.1 a animação para sozinha quando a barra ou a janela não está visível.
 
 ### ProgressCard · F
 Cartão flutuante 380 × 62 com texto, "Cancelar" e barra. Propriedades: `shown`, `text`,
@@ -139,6 +140,7 @@ um `GlassMenu` com `title` dentro de outro.
 
 ### GlassMenuItem · F/I
 Item de 36 px, raio 9; desabilitado a 40%; invisível não ocupa espaço; seta `›` nos submenus.
+Desde a 0.1.1, `indicator` é `null` (itens marcáveis não fazem parte do padrão visual).
 
 ### GlassMenuSeparator · F/I
 Linha de 1 px na cor de borda.
@@ -149,7 +151,9 @@ Linha de 1 px na cor de borda.
 
 ### GlassDialog · F/I
 Base (`Popup`): centralizada, modal, fundo escurecido a 30%, raio 20, padding 22, largura 400,
-Esc ou clique fora fecha. Monte o conteúdo em `contentItem`.
+Esc ou clique fora fecha. Monte o conteúdo em `contentItem`. Nos diálogos prontos
+(`ConfirmDialog`, `TextInputDialog`, `AboutDialog`), o conteúdo é criado na primeira abertura
+(0.1.1); use sempre as propriedades públicas, nunca os filhos de `contentItem`.
 
 ### ConfirmDialog · F/I
 | Membro | |
@@ -165,7 +169,8 @@ declare `ConfirmDialog { property string mode; property var paths: [] }`.
 ### TextInputDialog · F (NameDialog)
 | Membro | |
 |---|---|
-| `title`, `okText`, `cancelText`, `placeholderText`, `text` | |
+| `title`, `okText`, `cancelText`, `placeholderText` | |
+| `text` | texto do campo (string; acompanha a digitação) |
 | `selectAll` | `false`: seleciona o nome sem a extensão; `true`: tudo (pastas) |
 | `openWith(título, textoInicial, textoDoBotão, selecionarTudo)` | igual ao `NameDialog.openWith` do Fine |
 | `submit()` | envia (ignora texto vazio; remove espaços das pontas) |

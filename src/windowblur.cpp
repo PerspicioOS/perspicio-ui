@@ -26,11 +26,12 @@ void WindowBlur::setWindow(QWindow *window)
     if (m_window) {
         connect(m_window, &QWindow::widthChanged, this, &WindowBlur::schedule);
         connect(m_window, &QWindow::heightChanged, this, &WindowBlur::schedule);
-        connect(m_window, &QWindow::visibleChanged, this, &WindowBlur::schedule);
+        // Ao mostrar de novo, a superfície pode ter sido recriada: reaplica sempre
+        connect(m_window, &QWindow::visibleChanged, this, &WindowBlur::scheduleForced);
         connect(m_window, &QWindow::visibilityChanged, this, &WindowBlur::schedule);
     }
     emit windowChanged();
-    schedule();
+    scheduleForced();
 }
 
 void WindowBlur::setRadius(int radius)
@@ -47,6 +48,12 @@ void WindowBlur::schedule()
     m_timer.start();
 }
 
+void WindowBlur::scheduleForced()
+{
+    m_force = true;
+    m_timer.start();
+}
+
 void WindowBlur::apply()
 {
 #ifdef HAVE_KWINDOWSYSTEM
@@ -58,10 +65,19 @@ void WindowBlur::apply()
         m_available = available;
         emit availableChanged();
     }
-    if (!available)
+    if (!available) {
+        m_force = true;     // quando o efeito voltar, aplica de novo
+        return;
+    }
+
+    // Mesma janela, mesmo tamanho, mesmo raio: o KWin já tem essa região
+    if (!m_force && m_window->size() == m_appliedSize && m_radius == m_appliedRadius)
         return;
 
     KWindowEffects::enableBlurBehind(m_window, true, Perspicio::roundedRegion(m_window->size(), m_radius));
+    m_appliedSize = m_window->size();
+    m_appliedRadius = m_radius;
+    m_force = false;
 #else
 #endif
 }

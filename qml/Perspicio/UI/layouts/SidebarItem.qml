@@ -74,5 +74,14 @@ Rectangle {
 
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
     TapHandler { onTapped: item.clicked() }
-    FocusRing { shown: item.activeFocus; radius: item.radius + 3 }
+
+    // Contorno de foco criado só quando o controle recebe foco pela primeira vez (0.1.1)
+    property Item _focusRing: null
+    onActiveFocusChanged: {
+        if (activeFocus && !_focusRing)
+            _focusRing = Qt.createComponent("Perspicio.UI", "FocusRing").createObject(item, {
+                shown: Qt.binding(() => item.activeFocus),
+                radius: Qt.binding(() => item.radius + 3)
+            })
+    }
 }

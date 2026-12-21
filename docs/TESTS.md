@@ -1,29 +1,33 @@
-# Testes do Perspicio UI 0.1.0
+# Testes do Perspicio UI 0.1.1
 
 ## Testes automatizados (no projeto)
 
 | Teste | O que verifica | Como rodar |
 |---|---|---|
 | `native` (QtTest, C++) | região arredondada do desfoque (cantos, simetria, raio limitado) e leitura do `kdeglobals` (6 casos + arquivo ausente) | `ctest -R native` (roda também ao gerar o .deb) |
-| `quick` (Qt Quick Test) | valores do tema iguais aos do Fine/Iris, claro e escuro, vidro 74/95%, animações reduzidas, botões com mouse e teclado, avisos, progresso, diálogos (seleção do nome sem extensão, texto vazio recusado), barra lateral, estado vazio, separador. 31 casos | `ctest -R quick --output-on-failure` |
+| `blur` (QtTest, C++) | o desfoque só é reenviado ao KWin quando algo muda; efeito indisponível e de volta | `ctest -R blur` (roda também ao gerar o .deb) |
+| `quick` (Qt Quick Test) | valores do tema iguais aos do Fine/Iris, claro e escuro, vidro 74/95%, animações reduzidas, botões com mouse e teclado, avisos, progresso, diálogos (seleção do nome sem extensão, texto vazio recusado), barra lateral, estado vazio, separador e, desde a 0.1.1, os comportamentos de economia (animação só na tela, contorno e diálogos sob demanda, ícones sob demanda). 40 casos | `ctest -R quick --output-on-failure` |
 
-## O que foi executado nesta entrega
+## O que foi executado na 0.1.1
 
-Ambiente disponível: Ubuntu 24.04 (Qt 6.4.2 do sistema) + Qt 6.12.1 (via PySide6), sem tela
-(renderização offscreen por software). **Não foi possível usar o Debian 13 nem o Qt 6.8**:
-o acesso aos servidores do Debian e do Qt estava bloqueado neste ambiente.
+Ambiente: Ubuntu 24.04 (Qt 6.4.2 do sistema) + Qt 6.12.1 (via PySide6), sem tela física.
+**Não foi possível usar o Debian 13 nem o Qt 6.8**: o acesso aos servidores do Debian e do Qt
+continua bloqueado neste ambiente. Por isso o pacote .deb não foi gerado aqui.
 
 | # | Teste | Resultado |
 |---|---|---|
 | 1 | Compilação completa (módulo, Gallery, testes) com CMake + Ninja, Qt 6.4.2* | ✓ sem erros nem avisos |
-| 2 | Testes C++ (`native`): 13 casos | ✓ 13/13 |
-| 3 | Testes QML (`quick`) no Qt 6.12.1, com o C++ substituído por simulações | ✓ 31/31 |
-| 4 | **Comparação pixel a pixel com o Fine 0.1.3**: barra lateral, barra de título, botões, pesquisa, slider, estado vazio, progresso, aviso, confirmação, entrada de texto, menu com submenu e item desabilitado; claro e escuro (8 cenas) | ✓ 0 pixels diferentes |
-| 5 | **Comparação pixel a pixel com o Iris 0.1.0**: estado vazio, estado de erro, Sobre, confirmação sem vermelho; claro e escuro (8 cenas) | ✓ 0 pixels diferentes |
-| 6 | Renderização das 10 páginas da Gallery e do app de exemplo | ✓ sem erros de QML |
-| 7 | `qmllint` (Qt 6.12) no módulo | ✓ só avisos de estilo, nenhum erro |
-| 8 | Instalação (`cmake --install`) no caminho do Debian `/usr/lib/x86_64-linux-gnu/qt6/qml/Perspicio/UI` | ✓ |
-| 9 | `dpkg-buildpackage` gerando os dois pacotes (com `-d` e Qt 6.4*) e conferência do conteúdo e das dependências | ✓ |
+| 2 | Testes C++ `native` (região do desfoque, leitura do kdeglobals): 13 casos | ✓ 13/13 |
+| 3 | Teste C++ `blur` novo (envio da região ao KWin, com o KWin simulado) | ✓ 2/2 |
+| 4 | Testes QML no Qt 6.12.1: os 31 da 0.1.0 + 9 novos de economia | ✓ 40/40 |
+| 5 | Os testes novos rodados contra a 0.1.0, como controle | falham onde houve mudança, como esperado |
+| 6 | **Pixel a pixel com o Fine 0.1.3** (8 cenas, claro e escuro) | ✓ 0 pixels diferentes |
+| 7 | **Pixel a pixel com o Iris 0.1.0** (8 cenas, claro e escuro) | ✓ 0 pixels diferentes |
+| 8 | **Pixel a pixel com a 0.1.0**: 10 páginas da Gallery (claro e escuro), foco pelo teclado, menu aberto | ✓ iguais, exceto a fase da barra indeterminada animada (varia também entre duas execuções da 0.1.0) |
+| 9 | **Compatibilidade com os 12 apps**: `qmllint` em todos os arquivos QML de cada app contra a 0.1.0 e a 0.1.1 | ✓ 0 avisos novos (os 3.227 existentes são dos tipos C++ dos próprios apps, que o lint não enxerga, e são iguais nas duas versões) |
+| 10 | Controle do item 9: remover de propósito `danger` e `accessibleName` | ✓ detectado em Fine, PCalc, PImage e outros |
+| 11 | Comparação de desempenho 0.1.0 × 0.1.1 (11 processos por medida) | ✓ ver [PERFORMANCE.md](PERFORMANCE.md) |
+| 12 | `dpkg-buildpackage` da receita (cópia ajustada ao Qt 6.4*) | ✓ dois pacotes, testes C++ rodando no build |
 
 \* No Qt 6.4 a versão mínima foi rebaixada numa cópia só para testar a compilação e o
 empacotamento. O projeto exige Qt 6.7 ou mais novo, e **esses pacotes de teste não foram
@@ -31,7 +35,10 @@ entregues**: um módulo QML compilado com um Qt não funciona com outro.
 
 ## O que NÃO foi testado (fazer no notebook)
 
-- Compilar e gerar os .deb no Debian 13 (`./build-deb.sh`).
+- **Gerar o .deb da 0.1.1 no Debian 13** (`./build-deb.sh`) e **abrir os 12 apps** com ele
+  instalado. A compatibilidade foi verificada por análise do QML de cada app, não rodando os
+  apps (as partes em C++ deles não compilam neste ambiente).
+- Medir no próprio notebook com GPU Intel e KWin (`tests/perf/README.md`).
 - O **desfoque real do KWin** (Wayland e X11): o ambiente de teste não tem compositor.
   O código do desfoque é o mesmo do Fine e do Iris, que já funcionam no notebook.
 - Arrastar, redimensionar, minimizar e maximizar de verdade.

@@ -36,7 +36,7 @@ TestCase {
         compare(d.width, 380)
         compare(d.text, "relatório.pdf")
         // o campo é o segundo item da coluna
-        const field = d.contentItem.children[1]
+        const field = findChild(d.contentItem, "textInputField")
         tryCompare(field, "selectedText", "relatório")
     }
 
@@ -44,7 +44,7 @@ TestCase {
         const d = createTemporaryObject(inputC, tc)
         d.openWith("Renomear pasta", "Fotos.2024", "Renomear", true)
         tryVerify(() => d.opened)
-        tryCompare(d.contentItem.children[1], "selectedText", "Fotos.2024")
+        tryCompare(findChild(d.contentItem, "textInputField"), "selectedText", "Fotos.2024")
     }
 
     function test_inputSubmitTrims() {

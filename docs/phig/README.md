@@ -1,6 +1,6 @@
 # Perspicio Human Interface Guidelines (PHIG)
 
-**Versão 0.1 · acompanha o Perspicio UI 0.1.0**
+**Versão 0.1.1 · acompanha o Perspicio UI 0.1.1**
 
 Este documento é a referência permanente de como os aplicativos e a interface do Perspicio OS
 devem parecer e se comportar. Vale para pessoas e para inteligências artificiais que
@@ -251,6 +251,27 @@ sua arquitetura, e nem toda parte do KDE Plasma pode simplesmente fazer `import 
 Esses adaptadores são trabalho futuro e cada um será proposto antes de ser feito. O objetivo
 é uma identidade só, mesmo onde a tecnologia é diferente.
 
+## 15. Desempenho e energia
+
+O Perspicio precisa rodar bem em computadores modestos e gastar pouca bateria.
+
+- **Em repouso, nada se mexe.** Nenhuma animação contínua, nenhum timer repetitivo sem
+  necessidade. Animações longas (progresso indeterminado, carregamento) só rodam enquanto
+  aparecem: ligue `running` à visibilidade (`GlassProgressBar` já faz isso sozinha).
+- **Crie sob demanda.** Telas, abas e janelinhas que não aparecem sempre ficam dentro de
+  `Loader` e são criadas na primeira vez que o usuário pede. Os diálogos prontos da biblioteca
+  já fazem isso.
+- **Nada de efeitos caros.** Evite `layer.enabled`, `clip` em cada item de uma lista ou menu
+  (se precisar recortar, recorte o contêiner), sombras
+  desenhadas e `ShaderEffect`. O desfoque é do KWin; a profundidade vem da transparência e das
+  bordas finas.
+- **Imagens no tamanho certo.** Sempre `sourceSize` do tamanho exibido; carregue só quando a
+  imagem aparece.
+- **Use os componentes da biblioteca** em vez de cópias: uma otimização feita na biblioteca
+  vale para todos os apps de uma vez.
+- **Hardware limitado:** sem desfoque, o fundo já fica a 95% (o caminho mais leve).
+  `Theme.reduceMotion` e `Theme.reduceTransparency` desligam o resto.
+
 ---
 
 ## Histórico
@@ -258,3 +279,4 @@ Esses adaptadores são trabalho futuro e cada um será proposto antes de ser fei
 | Versão | Mudanças |
 |---|---|
 | 0.1 | Primeira versão, a partir do Fine 0.1.3 e do Iris 0.1.0 |
+| 0.1.1 | Seção 15, Desempenho e energia |

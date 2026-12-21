@@ -34,10 +34,15 @@ signals:
 
 private:
     void schedule();
+    void scheduleForced();
     void apply();
 
     QPointer<QWindow> m_window;
     int m_radius = 0;
     bool m_available = false;
+    // Última região enviada ao KWin (0.1.1: não reenvia a mesma região à toa)
+    QSize m_appliedSize;
+    int m_appliedRadius = -1;
+    bool m_force = true;
     QTimer m_timer;
 };

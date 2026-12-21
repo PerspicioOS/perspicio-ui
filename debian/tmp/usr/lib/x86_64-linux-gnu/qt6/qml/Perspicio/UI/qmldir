@@ -1,0 +1,35 @@
+module Perspicio.UI
+linktarget perspicioui
+optional plugin perspicioui
+classname PerspicioUIPlugin
+typeinfo perspicioui.qmltypes
+prefer :/qt/qml/Perspicio/UI/
+singleton Theme 0.0 theme/Theme.qml
+FocusRing 0.0 controls/FocusRing.qml
+PillButton 0.0 controls/PillButton.qml
+ToolbarButton 0.0 controls/ToolbarButton.qml
+GlassSlider 0.0 controls/GlassSlider.qml
+GlassTextField 0.0 controls/GlassTextField.qml
+SearchField 0.0 controls/SearchField.qml
+GlassProgressBar 0.0 controls/GlassProgressBar.qml
+ProgressCard 0.0 controls/ProgressCard.qml
+Toast 0.0 controls/Toast.qml
+GlassWindow 0.0 windows/GlassWindow.qml
+TitleBar 0.0 windows/TitleBar.qml
+WindowControls 0.0 windows/WindowControls.qml
+WindowControlButton 0.0 windows/WindowControlButton.qml
+ResizeHandles 0.0 windows/ResizeHandles.qml
+GlassMenu 0.0 menus/GlassMenu.qml
+GlassMenuItem 0.0 menus/GlassMenuItem.qml
+GlassMenuSeparator 0.0 menus/GlassMenuSeparator.qml
+GlassDialog 0.0 dialogs/GlassDialog.qml
+ConfirmDialog 0.0 dialogs/ConfirmDialog.qml
+TextInputDialog 0.0 dialogs/TextInputDialog.qml
+AboutDialog 0.0 dialogs/AboutDialog.qml
+Sidebar 0.0 layouts/Sidebar.qml
+SidebarItem 0.0 layouts/SidebarItem.qml
+SidebarSection 0.0 layouts/SidebarSection.qml
+GlassPanel 0.0 layouts/GlassPanel.qml
+Separator 0.0 layouts/Separator.qml
+EmptyState 0.0 layouts/EmptyState.qml
+

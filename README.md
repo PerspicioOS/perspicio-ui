@@ -5,7 +5,7 @@ componentes visuais compartilhados por todos os aplicativos nativos.
 
 > O Fine estabeleceu o padrão. O Iris demonstrou sua aplicação. O Perspicio UI o consolida.
 
-- Versão: **0.1.0**
+- Versão: **0.1.1**
 - Módulo QML: **`Perspicio.UI`**
 - Repositório: https://github.com/PerspicioOS/perspicio-ui
 - Licença: **[MIT](LICENSE)**. Use, altere, redistribua e venda à vontade, inclusive em projetos
@@ -22,7 +22,7 @@ GlassWindow {
 }
 ```
 
-## O que tem na 0.1.0
+## O que tem na biblioteca
 
 Todos os componentes foram extraídos do Fine 0.1.3 e do Iris 0.1.0. A aparência foi
 conferida **pixel a pixel** contra o código original: 16 cenas, temas claro e escuro, zero
@@ -38,6 +38,11 @@ pixels diferentes (veja [docs/TESTS.md](docs/TESTS.md)).
 | Estrutura | `Sidebar`, `SidebarItem`, `SidebarSection`, `GlassPanel`, `Separator`, `EmptyState` |
 
 ![Perspicio UI Gallery](docs/images/gallery-p0-claro.png)
+
+**0.1.1:** revisão de desempenho. Os apps abrem com 23% menos objetos de interface, menus
+abertos usam 20% menos lotes de desenho na GPU e nada consome CPU escondido. A aparência e a
+API não mudaram. Detalhes em [docs/PERFORMANCE.md](docs/PERFORMANCE.md) e
+[docs/REVIEW-0.1.1.md](docs/REVIEW-0.1.1.md).
 
 Referência completa: [docs/COMPONENTS.md](docs/COMPONENTS.md).
 Diretrizes de design: [Perspicio Human Interface Guidelines (PHIG)](docs/phig/README.md).

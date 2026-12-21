@@ -37,7 +37,12 @@ Item {
             visible: root.iconSource.toString() !== ""
             Layout.alignment: Qt.AlignHCenter
             Layout.bottomMargin: 8
-            source: root.iconSource
+            objectName: "emptyStateIcon"
+            // 0.1.1: só carrega quando o estado vazio aparece (páginas escondidas não decodificam)
+            property bool wanted: false
+            source: (root.visible || wanted) ? root.iconSource : ""
+            onVisibleChanged: if (visible) wanted = true
+            Component.onCompleted: if (visible) wanted = true
             sourceSize: Qt.size(88, 88)
             opacity: root.error ? 0.45 : 0.9
         }

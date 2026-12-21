@@ -1,3 +1,25 @@
+perspicio-ui (0.1.1) unstable; urgency=medium
+
+  * Revisão de desempenho, sem mudar a aparência nem a API pública
+    (comparação pixel a pixel com o Fine, o Iris e a 0.1.0).
+  * Diálogos (confirmação, entrada de texto, Sobre) criam o conteúdo só na
+    primeira abertura: 23% menos objetos e ~10% menos tempo para abrir um app
+    típico.
+  * Contorno de foco criado só no primeiro foco pelo teclado.
+  * Itens de menu sem recorte e sem o indicador de "marcado" do estilo Basic:
+    20% menos lotes de desenho na GPU com um menu aberto.
+  * A barra de progresso indeterminada para de animar quando não está na tela
+    (antes gastava CPU mesmo escondida).
+  * O desfoque só é reenviado ao KWin quando tamanho, raio ou janela mudam.
+  * O ícone do estado vazio só é carregado quando ele aparece.
+  * TextInputDialog.text passou de alias para propriedade de texto comum
+    (mesmo uso para os aplicativos).
+  * Novos testes: comportamentos de economia (QML) e envio do desfoque (C++).
+  * Ferramentas de medição em tests/perf; relatório em docs/PERFORMANCE.md e
+    revisão em docs/REVIEW-0.1.1.md.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Mon, 21 Dec 2026 18:40:00 -0300
+
 perspicio-ui (0.1.0) unstable; urgency=medium
 
   * Primeira versão. Componentes extraídos do Fine 0.1.3 e do Iris 0.1.0, com

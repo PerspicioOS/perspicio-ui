@@ -8,6 +8,9 @@ Rectangle {
     property real value: 0
     property bool running: true          // desligue quando a barra estiver escondida
     readonly property bool indeterminate: value < 0
+    // 0.1.1: a animação para quando a barra (ou a janela) não está visível, mesmo com running
+    readonly property bool _onScreen: visible && Window.visibility !== Window.Minimized
+                                      && Window.visibility !== Window.Hidden
 
     implicitWidth: 200
     implicitHeight: 8
@@ -26,7 +29,7 @@ Rectangle {
         Behavior on width { enabled: !root.indeterminate; NumberAnimation { duration: Theme.durationProgress } }
 
         SequentialAnimation on x {
-            running: root.indeterminate && root.running && !Theme.reduceMotion
+            running: root.indeterminate && root.running && root._onScreen && !Theme.reduceMotion
             loops: Animation.Infinite
             onRunningChanged: if (!running) bar.x = 0
             NumberAnimation { from: 0; to: root.width * 0.7; duration: Theme.durationIndeterminate

@@ -5,7 +5,7 @@ import Perspicio.UI
 Item {
     id: root
 
-    property var win
+    property Window win
     readonly property int m: Theme.resizeMargin
 
     component Edge: MouseArea {

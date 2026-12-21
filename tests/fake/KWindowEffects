@@ -1,0 +1,14 @@
+// Substituto mínimo do KWindowEffects (KF6WindowSystem) usado só no teste tst_blur:
+// conta quantas vezes a região de desfoque seria enviada ao KWin.
+#pragma once
+#include <QRegion>
+#include <QWindow>
+
+namespace KWindowEffects {
+enum class Effect { BlurBehind };
+inline bool available = true;
+inline int blurCalls = 0;
+inline QRegion lastRegion;
+inline bool isEffectAvailable(Effect) { return available; }
+inline void enableBlurBehind(QWindow *, bool, const QRegion &region) { ++blurCalls; lastRegion = region; }
+}

@@ -7,7 +7,7 @@ Row {
 
     property bool canMinimize: true
     property bool canMaximize: true
-    readonly property var win: Window.window
+    readonly property Window win: Window.window
 
     spacing: Theme.windowControlSpacing
 
