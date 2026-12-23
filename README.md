@@ -5,7 +5,7 @@ componentes visuais compartilhados por todos os aplicativos nativos.
 
 > O Fine estabeleceu o padrão. O Iris demonstrou sua aplicação. O Perspicio UI o consolida.
 
-- Versão: **0.1.1**
+- Versão: **0.1.2**
 - Módulo QML: **`Perspicio.UI`**
 - Repositório: https://github.com/PerspicioOS/perspicio-ui
 - Licença: **[MIT](LICENSE)**. Use, altere, redistribua e venda à vontade, inclusive em projetos
