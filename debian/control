@@ -9,7 +9,15 @@ Build-Depends: debhelper-compat (= 13),
                qt6-base-dev (>= 6.7),
                qt6-declarative-dev (>= 6.7),
                qt6-declarative-dev-tools (>= 6.7),
-               libkf6windowsystem-dev
+               libkf6windowsystem-dev,
+               qml6-module-qtquick,
+               qml6-module-qtquick-controls,
+               qml6-module-qtquick-layouts,
+               qml6-module-qtquick-window,
+               qml6-module-qtquick-templates,
+               qml6-module-qtqml-workerscript,
+               qml6-module-qtquick-dialogs,
+               qml6-module-qttest
 Standards-Version: 4.7.0
 Homepage: https://github.com/PerspicioOS/perspicio-ui
 Vcs-Git: https://github.com/PerspicioOS/perspicio-ui.git
