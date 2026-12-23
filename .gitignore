@@ -9,3 +9,5 @@ debian/qml6-module-perspicio-ui/
 debian/perspicio-ui-gallery/
 *.user
 .qtcreator/
+
+/debian/tmp/
