@@ -1,3 +1,32 @@
+perspicio-ui (0.1.4) unstable; urgency=medium
+
+  * PFileDialog: corrige a condição de corrida durante a leitura assíncrona.
+    Ao mudar de pasta, a lista, a seleção e "readable" da pasta anterior
+    continuavam valendo até a leitura nova terminar, e era possível confirmar
+    um arquivo da pasta anterior com o caminho da nova.
+    - Os dados e a seleção anteriores são descartados assim que a leitura
+      começa; cada leitura tem um número e só a mais recente entra no modelo.
+    - Confirmação (botão, Enter, duplo clique) e interação com as entradas
+      ficam bloqueadas durante a leitura; voltar e cancelar continuam.
+    - A pergunta de sobrescrita usa a pasta atual, independentemente dos
+      filtros e dos arquivos ocultos, e fica ligada à leitura em que foi
+      feita: navegar, recarregar ou fechar o seletor a invalida.
+    - Ao salvar, a consulta "existe? é pasta?" vai ao disco fora da linha da
+      interface; respostas antigas são descartadas e nada pode ser
+      confirmado durante a consulta. Pastas criadas depois da leitura também
+      são reconhecidas.
+  * A simulação de disco lento existe só nas compilações de teste
+    (PERSPICIO_UI_TEST_HOOKS); um teste confere que o módulo distribuído não
+    a contém.
+  * Testes de regressão determinísticos (C++ e QML) para Open, Save e
+    SelectFolder durante a leitura e a consulta, navegação rápida, descarte
+    de respostas antigas e sobrescrita invalidada. Os testes QML entregam
+    teclado e mouse sem rodar a fila de eventos, sem depender da velocidade
+    do disco.
+  * Sem mudanças de visual, de API pública ou em outros componentes.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Thu, 24 Dec 2026 19:30:00 -0300
+
 perspicio-ui (0.1.3) unstable; urgency=medium
 
   * Novo PFileDialog: seletor de arquivos compartilhado, a partir do seletor da

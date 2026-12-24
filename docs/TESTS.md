@@ -1,4 +1,4 @@
-# Testes do Perspicio UI 0.1.3
+# Testes do Perspicio UI 0.1.4
 
 ## Testes automatizados (no projeto)
 
@@ -6,8 +6,44 @@
 |---|---|---|
 | `native` (QtTest, C++) | região arredondada do desfoque (cantos, simetria, raio limitado) e leitura do `kdeglobals` (6 casos + arquivo ausente) | `ctest -R native` (roda também ao gerar o .deb) |
 | `blur` (QtTest, C++) | o desfoque só é reenviado ao KWin quando algo muda; efeito indisponível e de volta | `ctest -R blur` (roda também ao gerar o .deb) |
-| `filedialog` (QtTest, C++) | leitura de pastas (ordem natural, arquivos especiais, ocultos, cancelamento), locais e dispositivos, modelo (filtros em memória, seleção, nomes ao salvar), disco lento sem travar, troca de pasta no meio da leitura, 20.000 arquivos sem travar, linhas de leitura que terminam sozinhas, ícones | `ctest -R filedialog` |
-| `quick` (Qt Quick Test) | valores do tema iguais aos do Fine/Iris, claro e escuro, vidro 74/95%, animações reduzidas, botões com mouse e teclado, avisos, progresso, diálogos (seleção do nome sem extensão, texto vazio recusado), barra lateral, estado vazio, separador e, desde a 0.1.1, os comportamentos de economia (animação só na tela, contorno e diálogos sob demanda, ícones sob demanda) e, desde a 0.1.3, o `PFileDialog` (modos, filtros, teclado, seleção múltipla, sobrescrita, cancelamento, última pasta). 58 casos | `ctest -R quick --output-on-failure` |
+| `no_test_hooks_in_runtime` (CMake) | o plugin distribuído não contém a simulação de disco lento | `ctest -R no_test_hooks` |
+| `filedialog` (QtTest, C++) | desde a 0.1.4, a consulta de nome fora da linha da interface e a condição de corrida da leitura (dados e seleção descartados ao mudar de pasta, navegação rápida, descarte de leituras antigas, sobrescrita sem depender de filtros); leitura de pastas (ordem natural, arquivos especiais, ocultos, cancelamento), locais e dispositivos, modelo (filtros em memória, seleção, nomes ao salvar), disco lento sem travar, troca de pasta no meio da leitura, 20.000 arquivos sem travar, linhas de leitura que terminam sozinhas, ícones | `ctest -R filedialog` |
+| `quick` (Qt Quick Test) | valores do tema iguais aos do Fine/Iris, claro e escuro, vidro 74/95%, animações reduzidas, botões com mouse e teclado, avisos, progresso, diálogos (seleção do nome sem extensão, texto vazio recusado), barra lateral, estado vazio, separador e, desde a 0.1.1, os comportamentos de economia (animação só na tela, contorno e diálogos sob demanda, ícones sob demanda) e, desde a 0.1.3, o `PFileDialog` (modos, filtros, teclado, seleção múltipla, sobrescrita, cancelamento, última pasta e, desde a 0.1.4, Open, Save e SelectFolder bloqueados durante a leitura e a consulta de nome, sobrescrita ligada à leitura). 76 casos | `ctest -R quick --output-on-failure` |
+
+## O que foi executado na revisão da 0.1.4
+
+| # | Teste | Resultado |
+|---|---|---|
+| 1 | `no_test_hooks_in_runtime` (novo): o plugin distribuído não contém a simulação de disco lento | ✓ na revisão; na 0.1.4 anterior acusa o símbolo e a variável de ambiente |
+| 2 | `filedialog` (C++), com 8 testes novos: geração da leitura, consulta de nome fora da linha da interface (filtrado, oculto, pasta, criado depois), consulta lenta sem travar, respostas descartadas ao navegar, recarregar, substituir ou cancelar | ✓ 32 passaram, 1 pulado (pasta sem permissão, aqui se roda como root) |
+| 3 | Testes QML do `PFileDialog`, com 10 novos: sobrescrita invalidada ao navegar, recarregar e fechar; confirmação bloqueada durante a consulta; resposta descartada ao navegar, mudar o nome ou fechar; arquivo e pasta criados depois da leitura; duplo clique durante a leitura | ✓ 38/38 |
+| 4 | **Controle:** os testes QML novos contra a 0.1.4 anterior | falham os 8 dos problemas desta revisão |
+| 5 | Repetição: 23 rodadas dos testes QML, 15 delas com três processos ocupando a CPU | ✓ 23/23 |
+| 6 | Os 40 testes QML dos outros componentes | ✓ 40/40 |
+| 7 | Pixel a pixel com a 0.1.4 anterior (6 cenários do `PFileDialog`) | ✓ 0 pixels diferentes |
+
+Dois testes de salvar da 0.1.3 passaram a esperar a resposta (`tryCompare`), porque salvar agora
+consulta o disco fora da linha da interface; as verificações são as mesmas. Os testes QML da 0.1.4
+deixaram de usar o atraso artificial: teclado e mouse são entregues por `sendKey`/`sendClick`
+(só no executável de testes), sem rodar a fila de eventos.
+
+## O que foi executado na 0.1.4
+
+Base: tag `v0.1.3` (commit `c0975eb`). Mesmo ambiente das versões anteriores (Qt 6.4.2 do
+Ubuntu, sem Debian 13).
+
+| # | Teste | Resultado |
+|---|---|---|
+| 1 | Compilação completa, Qt 6.4.2* | ✓ sem erros nem avisos |
+| 2 | `filedialog` (C++), com 5 testes novos de condição de corrida | ✓ 24 passaram, 1 pulado (pasta sem permissão, aqui se roda como root) |
+| 3 | Testes QML do `PFileDialog`, com 7 novos (Open, Save e SelectFolder durante a leitura, navegação rápida, sobrescrita com filtros e ocultos, teclas permitidas) | ✓ 27/27 |
+| 4 | **Controle:** os testes novos rodados contra o código da 0.1.3 | falham onde havia o defeito (2 em C++, 5 em QML) |
+| 5 | Repetição: 8 rodadas dos testes QML, 3 delas com a CPU ocupada; 5 rodadas dos testes C++ de corrida | ✓ sempre iguais |
+| 6 | Pixel a pixel 0.1.3 × 0.1.4 do `PFileDialog` (6 cenários, claro e escuro, pastas carregadas) | ✓ 0 pixels diferentes |
+| 7 | Pasta com 20.000 arquivos | ✓ lida em ~100 ms, maior pausa da interface ~11 ms (igual à 0.1.3) |
+
+\* Cópia ajustada ao Qt 6.4, como nas versões anteriores; o projeto continua exigindo Qt 6.7 ou
+mais novo.
 
 ## O que foi executado na 0.1.3
 

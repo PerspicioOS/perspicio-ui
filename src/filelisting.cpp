@@ -14,7 +14,10 @@ using namespace Qt::StringLiterals;
 
 namespace Perspicio::FileListing {
 
+#ifdef PERSPICIO_UI_TEST_HOOKS
 std::atomic<int> testReadDelayMs{0};
+std::atomic<int> testInspectDelayMs{0};
+#endif
 
 namespace {
 QString tr_(const char *s) { return QCoreApplication::translate("PFileDialog", s); }
@@ -73,8 +76,10 @@ void sortNatural(QList<Entry> &entries)
 Folder read(const QString &folder, const std::function<bool()> &isCanceled)
 {
     Folder result;
+#ifdef PERSPICIO_UI_TEST_HOOKS
     if (const int delay = testReadDelayMs.load(); delay > 0)
         QThread::msleep(delay);
+#endif
 
     const QFileInfo info(folder);
     result.readable = info.isDir() && info.isReadable() && info.isExecutable();
@@ -101,6 +106,16 @@ Folder read(const QString &folder, const std::function<bool()> &isCanceled)
     }
     sortNatural(result.entries);
     return result;
+}
+
+PathInfo inspect(const QString &path)
+{
+#ifdef PERSPICIO_UI_TEST_HOOKS
+    if (const int delay = testInspectDelayMs.load(); delay > 0)
+        QThread::msleep(delay);
+#endif
+    const QFileInfo info(path);
+    return {info.exists() || info.isSymLink(), info.isDir()};
 }
 
 bool isExternalMount(const QString &mountPoint, const QString &device)

@@ -5,7 +5,7 @@ componentes visuais compartilhados por todos os aplicativos nativos.
 
 > O Fine estabeleceu o padrão. O Iris demonstrou sua aplicação. O Perspicio UI o consolida.
 
-- Versão: **0.1.3**
+- Versão: **0.1.4**
 - Módulo QML: **`Perspicio.UI`**
 - Repositório: https://github.com/PerspicioOS/perspicio-ui
 - Licença: **[MIT](LICENSE)**. Use, altere, redistribua e venda à vontade, inclusive em projetos
@@ -38,6 +38,9 @@ pixels diferentes (veja [docs/TESTS.md](docs/TESTS.md)).
 | Estrutura | `Sidebar`, `SidebarItem`, `SidebarSection`, `GlassPanel`, `Separator`, `EmptyState` |
 
 ![Perspicio UI Gallery](docs/images/gallery-p0-claro.png)
+
+**0.1.4:** correção de uma condição de corrida no `PFileDialog`: enquanto uma pasta é lida,
+nada da pasta anterior pode ser confirmado.
 
 **0.1.3:** novo `PFileDialog`, o seletor de arquivos compartilhado (abrir um ou vários
 arquivos, salvar com confirmação de sobrescrita, escolher pasta), feito a partir do seletor da

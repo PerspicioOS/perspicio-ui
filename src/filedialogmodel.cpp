@@ -56,6 +56,7 @@ PFileDialogModel::PFileDialogModel(QObject *parent)
 {
     connect(&m_readWatcher, &QFutureWatcherBase::finished, this, &PFileDialogModel::onReadFinished);
     connect(&m_placesWatcher, &QFutureWatcherBase::finished, this, &PFileDialogModel::onPlacesFinished);
+    connect(&m_checkWatcher, &QFutureWatcherBase::finished, this, &PFileDialogModel::onCheckFinished);
 }
 
 PFileDialogModel::~PFileDialogModel()
@@ -63,6 +64,7 @@ PFileDialogModel::~PFileDialogModel()
     // A leitura em andamento para no próximo ponto de verificação; o resultado é descartado
     m_readWatcher.cancel();
     m_placesWatcher.cancel();
+    m_checkWatcher.cancel();
 }
 
 int PFileDialogModel::rowCount(const QModelIndex &parent) const
@@ -132,37 +134,122 @@ void PFileDialogModel::reload()
     startRead();
 }
 
+// 0.1.4: ao começar uma leitura, a lista, a seleção e "readable" da pasta anterior deixam de
+// valer na hora. Antes, eles continuavam disponíveis até a leitura nova terminar, e o diálogo
+// podia confirmar um arquivo da pasta anterior com o caminho da pasta nova.
+void PFileDialogModel::invalidate()
+{
+    const bool hadRows = !m_all.isEmpty() || !m_rows.empty();
+    const bool hadSelection = m_selectedCount > 0;
+    if (hadRows)
+        beginResetModel();
+    m_all.clear();
+    m_rows.clear();
+    m_selected.clear();
+    m_selectedCount = 0;
+    m_anchor = -1;
+    m_loadedFolder.clear();
+    if (hadRows) {
+        endResetModel();
+        emit countChanged();
+    }
+    if (hadRows || hadSelection)
+        emit selectionChanged();
+    setReadable(false);
+}
+
 void PFileDialogModel::startRead()
 {
     m_readWatcher.cancel();                      // a leitura anterior para cedo e é descartada
+    const quint64 generation = ++m_readGeneration;
     m_readingFolder = m_folder;
-    const QString folder = m_folder;
+    cancelCheck();                               // uma consulta de nome da pasta anterior não vale mais
+    invalidate();
+    emit readGenerationChanged();
     setLoading(true);
-    m_readWatcher.setFuture(runInPool<FileListing::Folder>([folder](QPromise<FileListing::Folder> &p) {
-        return FileListing::read(folder, [&p] { return p.isCanceled(); });
+    const QString folder = m_folder;
+    m_readWatcher.setFuture(runInPool<ReadResult>([folder, generation](QPromise<ReadResult> &p) {
+        return ReadResult{generation, folder, FileListing::read(folder, [&p] { return p.isCanceled(); })};
     }));
 }
 
 void PFileDialogModel::onReadFinished()
 {
-    const QFuture<FileListing::Folder> f = m_readWatcher.future();
+    const QFuture<ReadResult> f = m_readWatcher.future();
     if (f.isCanceled() || f.resultCount() == 0)
         return;
-    FileListing::Folder result = f.result();
-    if (result.canceled || m_readingFolder != m_folder)
+    ReadResult result = f.result();
+    // Só a leitura mais recente, da pasta atual, entra no modelo
+    if (result.data.canceled || result.generation != m_readGeneration || result.folder != m_folder)
         return;
     beginResetModel();
-    m_all = std::move(result.entries);
+    m_all = std::move(result.data.entries);
     m_anchor = -1;
     rebuildRows();
     endResetModel();
-    if (result.readable != m_readable) {
-        m_readable = result.readable;
-        emit readableChanged();
-    }
+    m_loadedFolder = result.folder;
+    setReadable(result.data.readable);
     emit countChanged();
     emit selectionChanged();
     setLoading(false);
+}
+
+int PFileDialogModel::checkName(const QString &name)
+{
+    m_checkWatcher.cancel();
+    const int request = ++m_checkRequest;
+    const QString n = name.trimmed();
+    if (!isValidName(n) || m_folder.isEmpty()) {
+        setChecking(false);
+        return request;                          // nada a consultar: nenhuma resposta
+    }
+    // O que já se sabe pela listagem (sem tocar no disco); o disco confirma o resto
+    const bool listed = m_loadedFolder == m_folder && containsName(n);
+    const bool listedDir = m_loadedFolder == m_folder && isFolderName(n);
+    const QString path = pathFor(n);
+    const quint64 generation = m_readGeneration;
+    setChecking(true);
+    m_checkWatcher.setFuture(runInPool<CheckResult>([=](QPromise<CheckResult> &) {
+        const FileListing::PathInfo info = FileListing::inspect(path);
+        // O disco decide o tipo; a listagem só completa se o disco não responder pelo nome
+        return CheckResult{request, generation, n, listed || info.exists, info.exists ? info.dir : listedDir};
+    }));
+    return request;
+}
+
+void PFileDialogModel::cancelCheck()
+{
+    m_checkWatcher.cancel();
+    ++m_checkRequest;                            // qualquer resposta em andamento fica sem valor
+    setChecking(false);
+}
+
+void PFileDialogModel::onCheckFinished()
+{
+    const QFuture<CheckResult> f = m_checkWatcher.future();
+    if (f.isCanceled() || f.resultCount() == 0)
+        return;
+    const CheckResult r = f.result();
+    if (r.request != m_checkRequest || r.generation != m_readGeneration)
+        return;                                  // substituída, cancelada ou de outra leitura
+    setChecking(false);
+    emit nameChecked(r.request, r.name, r.exists, r.dir);
+}
+
+void PFileDialogModel::setChecking(bool v)
+{
+    if (v == m_checking)
+        return;
+    m_checking = v;
+    emit checkingChanged();
+}
+
+void PFileDialogModel::setReadable(bool v)
+{
+    if (v == m_readable)
+        return;
+    m_readable = v;
+    emit readableChanged();
 }
 
 void PFileDialogModel::reloadPlaces()
@@ -290,6 +377,17 @@ QString PFileDialogModel::pathFor(const QString &name) const
 bool PFileDialogModel::containsName(const QString &name) const
 {
     return std::any_of(m_all.cbegin(), m_all.cend(), [&](const FileListing::Entry &e) { return e.name == name; });
+}
+
+bool PFileDialogModel::fileExists(const QString &name) const
+{
+    if (!isValidName(name) || m_folder.isEmpty())
+        return false;
+    // A listagem só vale se for da pasta atual (durante a leitura ela está vazia)
+    if (m_loadedFolder == m_folder && containsName(name))
+        return true;
+    const QFileInfo info(pathFor(name));
+    return info.exists() || info.isSymLink();      // inclui links quebrados: também seriam substituídos
 }
 
 bool PFileDialogModel::isFolderName(const QString &name) const

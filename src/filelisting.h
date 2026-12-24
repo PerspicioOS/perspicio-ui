@@ -44,7 +44,21 @@ bool isExternalMount(const QString &mountPoint, const QString &device);
 // Ordem natural ("Foto 2" antes de "Foto 10"), sem diferenciar maiúsculas
 void sortNatural(QList<Entry> &entries);
 
-// Só para os testes: atraso artificial em cada leitura de pasta (simula um disco lento)
+// Existe algo com esse caminho, e é uma pasta? Faz uma consulta ao disco (pode demorar num
+// dispositivo lento), por isso o PFileDialogModel a chama fora da linha da interface.
+struct PathInfo
+{
+    bool exists = false;     // inclui links quebrados: também seriam substituídos
+    bool dir = false;
+};
+PathInfo inspect(const QString &path);
+
+#ifdef PERSPICIO_UI_TEST_HOOKS
+// Só nas compilações de teste (tests/tst_filedialog): atraso artificial em cada leitura de
+// pasta e em cada consulta de caminho, para simular um disco lento. Não existe no módulo
+// distribuído.
 extern std::atomic<int> testReadDelayMs;
+extern std::atomic<int> testInspectDelayMs;
+#endif
 
 } // namespace Perspicio::FileListing

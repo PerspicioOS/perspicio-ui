@@ -53,7 +53,13 @@ GlassDialog {
     property var _selectedFiles: []
     property bool _everOpened: false
     property bool _finishing: false
+    // Pergunta de sobrescrita: vale só para a leitura (geração) em que foi feita
     property string _pendingPath
+    property string _pendingFolder
+    property int _pendingGeneration: -1
+    // Consulta assíncrona do nome a salvar (existe? é pasta?)
+    property int _checkRequest: -1
+    property int _checkGeneration: -1
     readonly property var _filters: {
         const out = []
         for (let i = 0; i < nameFilters.length; ++i)
@@ -65,10 +71,12 @@ GlassDialog {
         : mode === PFileDialog.Save ? qsTr("Salvar")
         : mode === PFileDialog.SelectFolder ? qsTr("Escolher pasta")
         : qsTr("Abrir")
-    readonly property bool _canAccept: mode === PFileDialog.Save
+    // 0.1.4: nada é confirmado enquanto a pasta está sendo lida
+    readonly property bool _ready: !fsModel.loading && fsModel.readable && !fsModel.checking
+    readonly property bool _canAccept: _ready && (mode === PFileDialog.Save
         ? (_ui !== null && fsModel.isValidName(_ui.typedName))
-        : mode === PFileDialog.SelectFolder ? fsModel.readable
-        : fsModel.selectedFileCount > 0
+        : mode === PFileDialog.SelectFolder ? true
+        : fsModel.selectedFileCount > 0)
 
     function _applyFilter() {
         const f = _filters ? _filters[currentFilter] : null
@@ -76,6 +84,7 @@ GlassDialog {
     }
 
     function _openEntry(row) {
+        if (fsModel.loading) return                     // teclado e duplo clique durante a leitura
         const e = fsModel.get(row)
         if (!e.name) return
         if (e.dir) {
@@ -90,24 +99,19 @@ GlassDialog {
     }
 
     function _accept() {
+        if (!_ready) return                             // pasta ainda sendo lida (ou sem permissão)
         if (mode === PFileDialog.Save) {
             let name = _ui ? _ui.typedName.trim() : ""
             if (!fsModel.isValidName(name)) return
             name = fsModel.completeName(name, defaultSuffix)
-            if (fsModel.isFolderName(name)) {           // nome de uma pasta: entra nela
+            if (fsModel.isFolderName(name)) {           // nome de uma pasta já listada: entra nela
                 fsModel.folder = fsModel.pathFor(name)
                 return
             }
-            const path = fsModel.pathFor(name)
-            if (confirmOverwrite && fsModel.containsName(name)) {
-                _pendingPath = path
-                overwrite.openWith(qsTr("Substituir “%1”?").arg(name),
-                                   qsTr("Já existe um arquivo com esse nome em %1. Substituir apaga o conteúdo atual.")
-                                       .arg(fsModel.displayFolder),
-                                   qsTr("Substituir"))
-                return
-            }
-            _finish([path])
+            // Existe? É pasta? A consulta ao disco roda fora da linha da interface; a resposta
+            // chega em _onNameChecked. Enquanto isso, nada pode ser confirmado.
+            _checkGeneration = fsModel.readGeneration
+            _checkRequest = fsModel.checkName(name)
         } else if (mode === PFileDialog.SelectFolder) {
             const chosen = fsModel.selectedPaths(false)
             _finish(chosen.length > 0 ? [chosen[0]] : [fsModel.folder])
@@ -116,6 +120,41 @@ GlassDialog {
             if (files.length === 0) return
             _finish(multiple ? files : [files[0]])
         }
+    }
+
+    function _onNameChecked(requestId, name, exists, isDir) {
+        // Resposta antiga, de outra pasta, de um nome que já mudou ou com o seletor fechado
+        if (requestId !== _checkRequest || !visible || _finishing) return
+        if (fsModel.loading || fsModel.readGeneration !== _checkGeneration) return
+        if (!_ui || fsModel.completeName(_ui.typedName.trim(), defaultSuffix) !== name) return
+        _checkRequest = -1
+        if (isDir) {                                    // pasta (mesmo criada depois da leitura)
+            fsModel.folder = fsModel.pathFor(name)
+            return
+        }
+        const path = fsModel.pathFor(name)
+        // Existe na pasta atual, mesmo escondido pelo filtro ou oculto
+        if (exists && confirmOverwrite) {
+            _pendingPath = path
+            _pendingFolder = fsModel.folder
+            _pendingGeneration = fsModel.readGeneration
+            overwrite.openWith(qsTr("Substituir “%1”?").arg(name),
+                               qsTr("Já existe um arquivo com esse nome em %1. Substituir apaga o conteúdo atual.")
+                                   .arg(fsModel.displayFolder),
+                               qsTr("Substituir"))
+            return
+        }
+        _finish([path])
+    }
+
+    // A pergunta de sobrescrita deixa de valer ao navegar, recarregar ou fechar o seletor
+    function _invalidatePending() {
+        _pendingGeneration = -1
+        if (overwrite.visible) overwrite.close()
+    }
+    function _pendingIsValid() {
+        return _pendingGeneration >= 0 && visible && !_finishing && !fsModel.loading
+            && fsModel.readGeneration === _pendingGeneration && fsModel.folder === _pendingFolder
     }
 
     function _finish(paths) {
@@ -134,12 +173,17 @@ GlassDialog {
         showHidden: dialog.showHidden
         foldersOnly: dialog.mode === PFileDialog.SelectFolder
         onFolderChanged: dialog.folder = folder
+        onReadGenerationChanged: dialog._invalidatePending()
+        onNameChecked: (requestId, name, exists, isDir) => dialog._onNameChecked(requestId, name, exists, isDir)
     }
 
     onCurrentFilterChanged: _applyFilter()
     onNameFiltersChanged: _applyFilter()
 
     onAboutToShow: {
+        _invalidatePending()
+        fsModel.cancelCheck()
+        _checkRequest = -1
         _everOpened = true
         _finishing = false
         _selectedFiles = []
@@ -156,13 +200,23 @@ GlassDialog {
             _ui.focusList()
         }
     }
-    onClosed: if (!_finishing) rejected()
+    onClosed: {
+        fsModel.cancelCheck()
+        _checkRequest = -1
+        _invalidatePending()
+        if (!_finishing) rejected()
+    }
 
     ConfirmDialog {
         id: overwrite
         objectName: "fileDialogOverwrite"
         danger: true
-        onConfirmed: dialog._finish([dialog._pendingPath])
+        // Só vale para a mesma leitura e com o seletor aberto (geração, pasta e estado conferidos)
+        onConfirmed: {
+            if (!dialog._pendingIsValid()) return
+            dialog._pendingGeneration = -1
+            dialog._finish([dialog._pendingPath])
+        }
     }
 
     // Conteúdo criado só na primeira abertura (como os outros diálogos da 0.1.1)
@@ -337,6 +391,14 @@ GlassDialog {
                             }
 
                             Keys.onPressed: event => {
+                                // Durante a leitura, só navegar entre pastas, ocultos e Esc
+                                if (fsModel.loading && event.key !== Qt.Key_Backspace
+                                        && !(event.key === Qt.Key_Up && (event.modifiers & Qt.AltModifier))
+                                        && !(event.key === Qt.Key_H && (event.modifiers & Qt.ControlModifier))) {
+                                    if (event.key !== Qt.Key_Escape && event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab)
+                                        event.accepted = true
+                                    return
+                                }
                                 const shift = (event.modifiers & Qt.ShiftModifier) !== 0
                                 const ctrl = (event.modifiers & Qt.ControlModifier) !== 0
                                 const page = Math.max(1, Math.floor(list.height / 37) - 1)
@@ -436,6 +498,7 @@ GlassDialog {
                                     id: entryTap
                                     acceptedModifiers: Qt.KeyboardModifierMask
                                     onTapped: {
+                                        if (fsModel.loading) return
                                         const mods = entryTap.point.modifiers
                                         list.currentIndex = entry.index
                                         list.forceActiveFocus()
@@ -504,6 +567,8 @@ GlassDialog {
                     objectName: "fileDialogName"
                     placeholderText: qsTr("Nome do arquivo")
                     onAccepted: dialog._accept()
+                    // Mudou o nome no meio da consulta: a resposta antiga não vale mais
+                    onTextEdited: if (fsModel.checking) { fsModel.cancelCheck(); dialog._checkRequest = -1 }
                     Keys.onDownPressed: list.forceActiveFocus()
                 }
             }

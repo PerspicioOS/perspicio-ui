@@ -65,7 +65,7 @@ private slots:
         QVERIFY(QFile::link(m_root + "/nao-existe", m_root + "/link-quebrado"));              // quebrado
     }
 
-    void cleanup() { FileListing::testReadDelayMs = 0; }
+    void cleanup() { FileListing::testReadDelayMs = 0; FileListing::testInspectDelayMs = 0; }
 
     // ---------- Leitura ----------
     void readSortsFoldersFirstNaturally()
@@ -323,6 +323,274 @@ private slots:
         }
         const int busy = threadCount();
         QTRY_VERIFY_WITH_TIMEOUT(threadCount() < busy || threadCount() <= 2, 15000);
+    }
+
+    // ---------- Condição de corrida durante a leitura (0.1.4) ----------
+    // Os resultados da leitura só chegam pela fila de eventos da linha principal; por isso, o
+    // que é verificado logo após setFolder(), sem rodar a fila, é sempre o estado "lendo".
+    void newReadInvalidatesPreviousFolderImmediately()
+    {
+        QTemporaryDir other;
+        touch(other.path() + "/outro.txt");
+        PFileDialogModel m;
+        m.setFolder(m_root);
+        QTRY_VERIFY(!m.loading());
+        m.select(m.rowOfName("Notas.txt"));
+        QCOMPARE(m.selectedCount(), 1);
+        QVERIFY(m.readable());
+
+        QSignalSpy selection(&m, &PFileDialogModel::selectionChanged);
+        QSignalSpy reset(&m, &QAbstractItemModel::modelReset);
+        m.setFolder(other.path());
+        // nada da pasta anterior continua valendo
+        QVERIFY(m.loading());
+        QCOMPARE(m.rowCount(), 0);
+        QCOMPARE(m.count(), 0);
+        QCOMPARE(m.totalCount(), 0);
+        QCOMPARE(m.selectedCount(), 0);
+        QCOMPARE(m.selectedFileCount(), 0);
+        QVERIFY(m.selectedPaths(false).isEmpty());
+        QVERIFY(!m.readable());
+        QVERIFY(!m.containsName("Notas.txt"));
+        QVERIFY(!m.isFolderName("Projetos"));
+        QCOMPARE(m.rowOfName("Notas.txt"), -1);
+        QVERIFY(m.get(0).isEmpty());
+        QVERIFY(selection.count() >= 1);
+        QCOMPARE(reset.count(), 1);
+        m.select(0);                                       // sem linhas: nada acontece
+        m.selectAll(false);
+        QCOMPARE(m.selectedCount(), 0);
+
+        QTRY_VERIFY(!m.loading());
+        QCOMPARE(names(m), QStringList{"outro.txt"});
+        QVERIFY(m.readable());
+    }
+
+    void reloadOfSameFolderAlsoInvalidates()
+    {
+        PFileDialogModel m;
+        m.setFolder(m_root);
+        QTRY_VERIFY(!m.loading());
+        m.select(0);
+        m.reload();
+        QVERIFY(m.loading());
+        QCOMPARE(m.count(), 0);
+        QCOMPARE(m.selectedCount(), 0);
+        QTRY_VERIFY(!m.loading());
+        QCOMPARE(m.count(), 9);
+    }
+
+    void rapidNavigationShowsOnlyTheLastFolder()
+    {
+        QTemporaryDir a, b, c;
+        touch(a.path() + "/so-em-a.txt");
+        touch(b.path() + "/so-em-b.txt");
+        touch(c.path() + "/so-em-c.txt");
+        FileListing::testReadDelayMs = 150;
+        PFileDialogModel m;
+        QStringList seen;
+        connect(&m, &QAbstractItemModel::modelReset, [&] { seen += names(m); });
+        m.setFolder(a.path());
+        m.setFolder(b.path());
+        QTest::qWait(30);
+        m.setFolder(a.path());                             // volta para A no meio da leitura de B
+        m.setFolder(c.path());
+        QTRY_VERIFY_WITH_TIMEOUT(!m.loading(), 5000);
+        QTest::qWait(400);                                 // leituras antigas terminam e são descartadas
+        QCOMPARE(m.folder(), c.path());
+        QCOMPARE(names(m), QStringList{"so-em-c.txt"});
+        QCOMPARE(seen, QStringList{"so-em-c.txt"});        // nenhuma pasta intermediária apareceu
+        QVERIFY(!m.loading());
+    }
+
+    void destroyingModelDuringSlowReadIsSafe()
+    {
+        FileListing::testReadDelayMs = 200;
+        {
+            PFileDialogModel m;
+            m.setFolder(m_root);
+            QVERIFY(m.loading());
+        }
+        QTest::qWait(400);                                 // o resultado chega sem modelo: ignorado
+    }
+
+    void fileExistsUsesCurrentFolderRegardlessOfFilters()
+    {
+        PFileDialogModel m;
+        m.setFolder(m_root);
+        QTRY_VERIFY(!m.loading());
+        m.setPatterns({"*.png"});                          // Notas.txt fica escondido pelo filtro
+        QCOMPARE(m.rowOfName("Notas.txt"), -1);
+        QVERIFY(m.fileExists("Notas.txt"));
+        QVERIFY(m.fileExists(".config"));                  // oculto
+        QVERIFY(m.fileExists("Projetos"));                 // pasta com o mesmo nome também conta
+        QVERIFY(!m.fileExists("nao-existe.txt"));
+        QVERIFY(!m.fileExists("../Notas.txt"));            // nome inválido
+        QVERIFY(m.fileExists("link-quebrado"));            // seria substituído
+        touch(m_root + "/criado-depois.txt");              // criado depois da leitura
+        QVERIFY(m.fileExists("criado-depois.txt"));
+        QFile::remove(m_root + "/criado-depois.txt");
+
+        QTemporaryDir other;
+        m.setFolder(other.path());                         // durante a leitura da pasta nova
+        QVERIFY(m.loading());
+        QVERIFY(!m.fileExists("Notas.txt"));               // não usa a listagem da pasta anterior
+        QTRY_VERIFY(!m.loading());
+        QVERIFY(!m.fileExists("Notas.txt"));
+    }
+
+    // ---------- Geração da leitura e consulta de nome fora da linha da interface ----------
+    void readGenerationChangesOnEveryRead()
+    {
+        PFileDialogModel m;
+        QSignalSpy gen(&m, &PFileDialogModel::readGenerationChanged);
+        m.setFolder(m_root);
+        const int g1 = m.readGeneration();
+        m.reload();
+        const int g2 = m.readGeneration();
+        m.setFolder(m_root + "/Projetos");
+        const int g3 = m.readGeneration();
+        QVERIFY(g1 < g2 && g2 < g3);
+        QCOMPARE(gen.count(), 3);
+        QTRY_VERIFY(!m.loading());
+        QCOMPARE(m.readGeneration(), g3);                  // terminar a leitura não muda o número
+    }
+
+    void checkNameAnswersOffTheGuiThread()
+    {
+        PFileDialogModel m;
+        m.setFolder(m_root);
+        QTRY_VERIFY(!m.loading());
+        m.setPatterns({"*.png"});                          // filtro não interfere
+        QSignalSpy answer(&m, &PFileDialogModel::nameChecked);
+
+        auto ask = [&](const QString &name) {
+            answer.clear();
+            const int id = m.checkName(name);
+            QVERIFY(m.checking());
+            QTRY_COMPARE(answer.count(), 1);
+            QVERIFY(!m.checking());
+            QCOMPARE(answer.at(0).at(0).toInt(), id);
+            QCOMPARE(answer.at(0).at(1).toString(), name);
+        };
+        ask("Notas.txt");                                  // escondido pelo filtro
+        QVERIFY(answer.at(0).at(2).toBool());
+        QVERIFY(!answer.at(0).at(3).toBool());
+        ask(".config");                                    // oculto
+        QVERIFY(answer.at(0).at(2).toBool());
+        ask("Projetos");                                   // pasta
+        QVERIFY(answer.at(0).at(2).toBool());
+        QVERIFY(answer.at(0).at(3).toBool());
+        ask("novo.txt");                                   // não existe
+        QVERIFY(!answer.at(0).at(2).toBool());
+        touch(m_root + "/depois.txt");                     // criado depois da leitura
+        ask("depois.txt");
+        QVERIFY(answer.at(0).at(2).toBool());
+        QFile::remove(m_root + "/depois.txt");
+        QDir().mkdir(m_root + "/pasta-depois");
+        ask("pasta-depois");
+        QVERIFY(answer.at(0).at(3).toBool());
+        QDir().rmdir(m_root + "/pasta-depois");
+    }
+
+    void checkNameIgnoresInvalidNames()
+    {
+        PFileDialogModel m;
+        m.setFolder(m_root);
+        QTRY_VERIFY(!m.loading());
+        QSignalSpy answer(&m, &PFileDialogModel::nameChecked);
+        m.checkName("../fora.txt");
+        m.checkName("");
+        QVERIFY(!m.checking());
+        QTest::qWait(100);
+        QCOMPARE(answer.count(), 0);
+    }
+
+    void slowCheckDoesNotBlock()
+    {
+        FileListing::testInspectDelayMs = 800;
+        PFileDialogModel m;
+        m.setFolder(m_root);
+        QTRY_VERIFY(!m.loading());
+        QSignalSpy answer(&m, &PFileDialogModel::nameChecked);
+        QElapsedTimer t;
+        t.start();
+        m.checkName("Notas.txt");
+        QVERIFY2(t.elapsed() < 100, "checkName não pode esperar o disco");
+        int ticks = 0;
+        QTimer timer;
+        connect(&timer, &QTimer::timeout, [&] { ++ticks; });
+        timer.start(20);
+        QTRY_COMPARE_WITH_TIMEOUT(answer.count(), 1, 5000);
+        QVERIFY2(ticks >= 20, qPrintable(QStringLiteral("ticks: %1").arg(ticks)));
+    }
+
+    void staleCheckDiscardedOnNavigationAndReload()
+    {
+        QTemporaryDir other;
+        FileListing::testInspectDelayMs = 300;
+        PFileDialogModel m;
+        m.setFolder(m_root);
+        QTRY_VERIFY(!m.loading());
+        QSignalSpy answer(&m, &PFileDialogModel::nameChecked);
+
+        m.checkName("Notas.txt");
+        m.setFolder(other.path());                         // navegou antes da resposta
+        QVERIFY(!m.checking());
+        QTest::qWait(600);
+        QCOMPARE(answer.count(), 0);
+
+        m.setFolder(m_root);
+        QTRY_VERIFY(!m.loading());
+        m.checkName("Notas.txt");
+        m.reload();                                        // recarregou antes da resposta
+        QVERIFY(!m.checking());
+        QTest::qWait(600);
+        QCOMPARE(answer.count(), 0);
+    }
+
+    void newerCheckSupersedesOlder()
+    {
+        FileListing::testInspectDelayMs = 200;
+        PFileDialogModel m;
+        m.setFolder(m_root);
+        QTRY_VERIFY(!m.loading());
+        QSignalSpy answer(&m, &PFileDialogModel::nameChecked);
+        m.checkName("Notas.txt");
+        const int second = m.checkName("novo.txt");
+        QTRY_COMPARE_WITH_TIMEOUT(answer.count(), 1, 3000);
+        QTest::qWait(400);
+        QCOMPARE(answer.count(), 1);                       // só a última
+        QCOMPARE(answer.at(0).at(0).toInt(), second);
+        QCOMPARE(answer.at(0).at(1).toString(), QStringLiteral("novo.txt"));
+    }
+
+    void canceledCheckNeverAnswers()
+    {
+        FileListing::testInspectDelayMs = 200;
+        PFileDialogModel m;
+        m.setFolder(m_root);
+        QTRY_VERIFY(!m.loading());
+        QSignalSpy answer(&m, &PFileDialogModel::nameChecked);
+        QSignalSpy checking(&m, &PFileDialogModel::checkingChanged);
+        m.checkName("Notas.txt");
+        m.cancelCheck();
+        QVERIFY(!m.checking());
+        QCOMPARE(checking.count(), 2);
+        QTest::qWait(500);
+        QCOMPARE(answer.count(), 0);
+    }
+
+    void destroyingModelDuringCheckIsSafe()
+    {
+        FileListing::testInspectDelayMs = 200;
+        {
+            PFileDialogModel m;
+            m.setFolder(m_root);
+            QTRY_VERIFY(!m.loading());
+            m.checkName("Notas.txt");
+        }
+        QTest::qWait(400);
     }
 
     // ---------- Ícones ----------

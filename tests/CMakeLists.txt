@@ -24,6 +24,8 @@ add_executable(tst_filedialog tst_filedialog.cpp
     ${PROJECT_SOURCE_DIR}/src/filedialogmodel.cpp
     ${PROJECT_SOURCE_DIR}/src/iconprovider.cpp)
 target_include_directories(tst_filedialog PRIVATE ${PROJECT_SOURCE_DIR}/src)
+# Atrasos artificiais de disco: só nesta compilação de teste, nunca no módulo distribuído
+target_compile_definitions(tst_filedialog PRIVATE PERSPICIO_UI_TEST_HOOKS)
 target_link_libraries(tst_filedialog PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test)
 add_test(NAME filedialog COMMAND tst_filedialog)
 set_tests_properties(filedialog PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
@@ -37,3 +39,8 @@ target_compile_definitions(tst_quick PRIVATE
 add_dependencies(tst_quick perspicioui)
 add_test(NAME quick COMMAND tst_quick)
 set_tests_properties(quick PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+
+# O módulo distribuído não pode conter os mecanismos de simulação de disco lento
+add_test(NAME no_test_hooks_in_runtime
+         COMMAND ${CMAKE_COMMAND} -DPLUGIN=$<TARGET_FILE:perspicioui>
+                 -P ${CMAKE_CURRENT_SOURCE_DIR}/check_no_test_hooks.cmake)

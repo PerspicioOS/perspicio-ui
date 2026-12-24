@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(PerspicioUI VERSION 0.1.3 LANGUAGES CXX
+project(PerspicioUI VERSION 0.1.4 LANGUAGES CXX
         DESCRIPTION "Perspicio UI - biblioteca oficial de interfaces do Perspicio OS")
 
 set(CMAKE_CXX_STANDARD 17)

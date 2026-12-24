@@ -24,6 +24,7 @@ class PFileDialogModel : public QAbstractListModel
     Q_PROPERTY(QString displayFolder READ displayFolder NOTIFY folderChanged)
     Q_PROPERTY(bool canGoUp READ canGoUp NOTIFY folderChanged)
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
+    // Verdadeiro quando a pasta atual já foi lida com sucesso (falso durante a leitura)
     Q_PROPERTY(bool readable READ readable NOTIFY readableChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
     Q_PROPERTY(int totalCount READ totalCount NOTIFY countChanged)          // antes dos filtros
@@ -33,6 +34,11 @@ class PFileDialogModel : public QAbstractListModel
     Q_PROPERTY(QVariantList places READ places NOTIFY placesChanged)        // name, path, kind
     Q_PROPERTY(int selectedCount READ selectedCount NOTIFY selectionChanged)
     Q_PROPERTY(int selectedFileCount READ selectedFileCount NOTIFY selectionChanged)
+    // Número da leitura atual: muda a cada troca de pasta ou recarga. Respostas e confirmações
+    // ligadas a uma leitura antiga não valem mais (0.1.4)
+    Q_PROPERTY(int readGeneration READ readGeneration NOTIFY readGenerationChanged)
+    // Consultando o disco para saber se um nome já existe (checkName)
+    Q_PROPERTY(bool checking READ checking NOTIFY checkingChanged)
 
 public:
     enum Roles { NameRole = Qt::UserRole + 1, PathRole, IsDirRole, SizeTextRole, SelectedRole, IconRole };
@@ -64,6 +70,8 @@ public:
     QVariantList places() const { return m_places; }
     int selectedCount() const { return m_selectedCount; }
     int selectedFileCount() const;
+    int readGeneration() const { return int(m_readGeneration); }
+    bool checking() const { return m_checking; }
 
     Q_INVOKABLE void up();
     Q_INVOKABLE void reload();
@@ -71,6 +79,15 @@ public:
     Q_INVOKABLE QVariantMap get(int row) const;      // name, path, dir, sizeText, selected
     Q_INVOKABLE QString pathFor(const QString &name) const;
     Q_INVOKABLE bool containsName(const QString &name) const;    // qualquer tipo, mesmo filtrado
+    // Já existe algo com esse nome na pasta atual? Consulta a listagem completa (sem filtros,
+    // com ocultos) e o próprio disco. Síncrona, pode demorar num disco lento: o PFileDialog não
+    // a usa (usa checkName, que faz a mesma pergunta fora da linha da interface).
+    Q_INVOKABLE bool fileExists(const QString &name) const;
+    // Pergunta, fora da linha da interface, se o nome existe na pasta atual e se é uma pasta.
+    // A resposta chega por nameChecked, com o mesmo número devolvido aqui. Respostas de uma
+    // consulta substituída, de outra leitura (troca de pasta, recarga) ou cancelada nunca chegam.
+    Q_INVOKABLE int checkName(const QString &name);
+    Q_INVOKABLE void cancelCheck();
     Q_INVOKABLE bool isFolderName(const QString &name) const;
     Q_INVOKABLE int rowOfName(const QString &name) const;        // -1 se não estiver visível
     Q_INVOKABLE int rowStartingWith(const QString &prefix, int from) const;   // digitar para achar
@@ -97,9 +114,14 @@ signals:
     void foldersOnlyChanged();
     void placesChanged();
     void selectionChanged();
+    void readGenerationChanged();
+    void checkingChanged();
+    void nameChecked(int requestId, const QString &name, bool exists, bool isDir);
 
 private:
     struct PlacesResult { QList<Perspicio::FileListing::Place> places; };
+    struct ReadResult { quint64 generation = 0; QString folder; Perspicio::FileListing::Folder data; };
+    struct CheckResult { int request = 0; quint64 generation = 0; QString name; bool exists = false; bool dir = false; };
 
     void startRead();
     void onReadFinished();
@@ -108,10 +130,18 @@ private:
     bool passes(const Perspicio::FileListing::Entry &e) const;
     QString iconFor(const Perspicio::FileListing::Entry &e) const;
     void setLoading(bool v);
+    void setReadable(bool v);
+    void setChecking(bool v);
+    void onCheckFinished();
+    void invalidate();
     void emitSelectionRows();
 
     QString m_folder;
     QString m_readingFolder;
+    QString m_loadedFolder;               // pasta a que m_all pertence (vazio durante a leitura)
+    quint64 m_readGeneration = 0;         // cada leitura tem um número; só a última vale
+    int m_checkRequest = 0;               // cada consulta de nome tem um número; só a última vale
+    bool m_checking = false;
     bool m_loading = false;
     bool m_readable = true;
     bool m_showHidden = false;
@@ -127,6 +157,7 @@ private:
 
     QVariantList m_places;
 
-    QFutureWatcher<Perspicio::FileListing::Folder> m_readWatcher;
+    QFutureWatcher<ReadResult> m_readWatcher;
     QFutureWatcher<PlacesResult> m_placesWatcher;
+    QFutureWatcher<CheckResult> m_checkWatcher;
 };

@@ -223,6 +223,13 @@ PFileDialog {
 | `openAt(pasta)` | | abre na pasta indicada na primeira vez e, depois, na última pasta usada |
 | `accepted()`, `rejected()` | | sinais (`rejected` ao cancelar, Esc ou clique fora) |
 
+Enquanto uma pasta é lida, a lista fica vazia e nada pode ser confirmado (botão, Enter,
+duplo clique), nem marcado; voltar de pasta e cancelar continuam funcionando (0.1.4).
+A pergunta de sobrescrita considera todos os arquivos da pasta atual, mesmo os escondidos
+pelo filtro ou ocultos, e vale só para a leitura em que foi feita: navegar, recarregar ou fechar
+o seletor a cancela. Ao salvar, o seletor confere no disco, fora da linha da interface, se o nome
+já existe ou é uma pasta; durante essa consulta nada pode ser confirmado.
+
 Em `SelectFolder`, só pastas aparecem; o botão escolhe a pasta marcada na lista ou, sem
 nenhuma marcada, a pasta atual. Em `Save`, digitar o nome de uma pasta existente entra nela.
 
