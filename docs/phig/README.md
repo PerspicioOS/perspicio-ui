@@ -1,6 +1,6 @@
 # Perspicio Human Interface Guidelines (PHIG)
 
-**Versão 0.1.1 · acompanha o Perspicio UI 0.1.1**
+**Versão 0.1.3 · acompanha o Perspicio UI 0.1.3**
 
 Este documento é a referência permanente de como os aplicativos e a interface do Perspicio OS
 devem parecer e se comportar. Vale para pessoas e para inteligências artificiais que
@@ -50,6 +50,7 @@ O Perspicio é para quem vem do Windows e só quer ligar e usar. A interface dev
 | Confirmação comum | `ConfirmDialog { danger: false }` |
 | Cancelar | sempre à esquerda da ação principal; Esc também cancela |
 | Pedir um nome | `TextInputDialog` (seleciona o nome sem a extensão) |
+| Abrir, salvar ou escolher pasta | `PFileDialog`; nunca o seletor do Qt ou do KDE, para manter a identidade |
 | Operação longa | `ProgressCard` com "Cancelar" |
 | Erro ou aviso que não exige decisão | `Toast` (some em 4,5 s); nunca uma janelinha |
 | Opções secundárias | botão `⋯` na barra abrindo um `GlassMenu` |
@@ -280,3 +281,4 @@ O Perspicio precisa rodar bem em computadores modestos e gastar pouca bateria.
 |---|---|
 | 0.1 | Primeira versão, a partir do Fine 0.1.3 e do Iris 0.1.0 |
 | 0.1.1 | Seção 15, Desempenho e energia |
+| 0.1.3 | Padrão de seletor de arquivos (`PFileDialog`) |

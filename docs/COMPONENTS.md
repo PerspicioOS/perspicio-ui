@@ -1,4 +1,4 @@
-# Perspicio UI 0.1.1 — Referência dos componentes
+# Perspicio UI 0.1.3 — Referência dos componentes
 
 Esta é a **interface pública** da biblioteca. Mudanças incompatíveis no que está aqui só
 acontecem em nova versão "do meio" (0.x), com aviso e caminho de migração.
@@ -179,6 +179,74 @@ declare `ConfirmDialog { property string mode; property var paths: [] }`.
 ### AboutDialog · I
 `appName`, `version`, `iconSource`, `description`, `details`, `closeText`. Largura 340,
 padding 24, ícone de 72.
+
+### PFileDialog · 0.1.3
+Seletor de arquivos: abrir um ou vários arquivos, salvar e escolher pasta. Visual do seletor
+da PStore 0.1.4: locais à esquerda (pasta pessoal, Downloads, sistema de arquivos e
+dispositivos externos), lista arredondada com ícones de traço, filtros em pílulas e botões em
+pílula. Só escolhe caminhos: não abre, não grava e não executa nada.
+
+```qml
+PFileDialog {
+    id: openDialog
+    title: qsTr("Abrir imagem")
+    nameFilters: [qsTr("Imagens (*.png *.jpg *.webp)"), qsTr("Todos os arquivos (*)")]
+    onAccepted: viewer.load(selectedFile)
+}
+// openDialog.open()
+
+PFileDialog {
+    id: saveDialog
+    mode: PFileDialog.Save
+    fileName: qsTr("Sem título")
+    defaultSuffix: "txt"
+    onAccepted: editor.saveTo(selectedFile)
+}
+```
+
+| Membro | Padrão | |
+|---|---|---|
+| `mode` | `PFileDialog.Open` | `Open`, `Save` ou `SelectFolder` |
+| `title` | | título da janelinha |
+| `acceptText` | conforme o modo | "Abrir", "Salvar" ou "Escolher pasta" |
+| `multiple` | `false` | vários arquivos (só em `Open`): Ctrl+clique, Shift+clique, Ctrl+A |
+| `nameFilters` | `[]` | `"Rótulo (*.ext1 *.ext2)"`; até 4 aparecem em pílulas, mais do que isso num menu; sem diferenciar maiúsculas |
+| `currentFilter` | `0` | índice do filtro escolhido |
+| `folder` | pasta pessoal | pasta mostrada; segue a navegação (leia depois para saber a última pasta) |
+| `fileName` | | nome sugerido em `Save` (o nome vem selecionado sem a extensão) |
+| `defaultSuffix` | | extensão acrescentada em `Save` quando o nome não tem; sem ela, a do primeiro filtro `*.ext` |
+| `confirmOverwrite` | `true` | em `Save`, pergunta antes de substituir um arquivo que já existe |
+| `showHidden` | `false` | arquivos e pastas ocultos (Ctrl+H) |
+| `selectedFile` (leitura) | | caminho escolhido (o primeiro, se forem vários) |
+| `selectedFiles` (leitura) | | todos os caminhos escolhidos |
+| `open()` | | abre em `folder` (vazio: pasta pessoal) |
+| `openAt(pasta)` | | abre na pasta indicada na primeira vez e, depois, na última pasta usada |
+| `accepted()`, `rejected()` | | sinais (`rejected` ao cancelar, Esc ou clique fora) |
+
+Em `SelectFolder`, só pastas aparecem; o botão escolhe a pasta marcada na lista ou, sem
+nenhuma marcada, a pasta atual. Em `Save`, digitar o nome de uma pasta existente entra nela.
+
+**Teclado:** setas, Page Up/Down, Home/End, Enter (entra na pasta ou confirma), Backspace ou
+Alt+↑ (pasta acima), Ctrl+H (ocultos), Ctrl+A (todos, em seleção múltipla), Ctrl+Espaço
+(marca ou desmarca, em seleção múltipla), digitar o começo de um nome para achar, Tab entre
+locais, lista, nome e botões, Esc cancela.
+
+**Desempenho:** a leitura de pastas e da lista de dispositivos é feita fora da linha da
+interface, numa fila própria de no máximo duas linhas de execução que terminam sozinhas
+depois de 10 s paradas: nenhum processo fica em segundo plano. Se o usuário muda de pasta no
+meio de uma leitura lenta, a anterior para e é descartada. Filtros e ocultos são aplicados em
+memória, sem ler o disco de novo. A lista só cria as linhas visíveis. O conteúdo da janelinha
+é criado na primeira abertura. Medido: 20.000 arquivos lidos em ~150 ms, com a maior pausa da
+interface em ~11 ms (veja docs/TESTS.md).
+
+Os dispositivos são lidos de novo a cada abertura (sem monitoramento permanente).
+`PFileDialogModel` e as peças `FileDialog*` são internos: use só o `PFileDialog`.
+
+### Ícones (provedor `perspicio-icon`) · 0.1.3
+O plugin registra em todo app o provedor `image://perspicio-icon/<nome>/<RRGGBB>` com os ícones
+de traço do seletor (mesmo desenho da PStore): `home`, `download`, `computer`, `drive`,
+`folder`, `document`, `image`, `appimage`, `up`, `check`. Por enquanto é de uso interno; um
+componente público de ícones depende da sua aprovação (veja docs/REVIEW-0.1.1.md).
 
 ---
 

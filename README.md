@@ -5,7 +5,7 @@ componentes visuais compartilhados por todos os aplicativos nativos.
 
 > O Fine estabeleceu o padrão. O Iris demonstrou sua aplicação. O Perspicio UI o consolida.
 
-- Versão: **0.1.2**
+- Versão: **0.1.3**
 - Módulo QML: **`Perspicio.UI`**
 - Repositório: https://github.com/PerspicioOS/perspicio-ui
 - Licença: **[MIT](LICENSE)**. Use, altere, redistribua e venda à vontade, inclusive em projetos
@@ -34,10 +34,15 @@ pixels diferentes (veja [docs/TESTS.md](docs/TESTS.md)).
 | Janelas | `GlassWindow`, `TitleBar`, `WindowControls`, `WindowControlButton`, `ResizeHandles`, `WindowBlur` |
 | Controles | `PillButton`, `ToolbarButton`, `GlassTextField`, `SearchField`, `GlassSlider`, `GlassProgressBar`, `ProgressCard`, `Toast`, `FocusRing` |
 | Menus | `GlassMenu`, `GlassMenuItem`, `GlassMenuSeparator` (submenu = `GlassMenu` dentro de outro) |
-| Diálogos | `GlassDialog`, `ConfirmDialog`, `TextInputDialog`, `AboutDialog` |
+| Diálogos | `GlassDialog`, `ConfirmDialog`, `TextInputDialog`, `AboutDialog`, `PFileDialog` (0.1.3) |
 | Estrutura | `Sidebar`, `SidebarItem`, `SidebarSection`, `GlassPanel`, `Separator`, `EmptyState` |
 
 ![Perspicio UI Gallery](docs/images/gallery-p0-claro.png)
+
+**0.1.3:** novo `PFileDialog`, o seletor de arquivos compartilhado (abrir um ou vários
+arquivos, salvar com confirmação de sobrescrita, escolher pasta), feito a partir do seletor da
+PStore 0.1.4. A leitura das pastas não trava a janela, mesmo com pastas enormes ou pendrives
+lentos. Veja [docs/COMPONENTS.md](docs/COMPONENTS.md#pfiledialog--013).
 
 **0.1.1:** revisão de desempenho. Os apps abrem com 23% menos objetos de interface, menus
 abertos usam 20% menos lotes de desenho na GPU e nada consome CPU escondido. A aparência e a
@@ -118,7 +123,8 @@ perspicio-ui/
 ## Dependências
 
 **Execução:** Qt 6.7 ou mais novo (Debian 13: 6.8): Core, Gui, Qml, Quick, QuickControls2.
-Também os módulos QML qtquick, controls, layouts, templates, window e workerscript, e o
+Também os módulos QML qtquick, controls, layouts, templates, window e workerscript, o
+plugin de imagens SVG do Qt (`qt6-svg-plugins`, para os ícones do `PFileDialog`) e o
 KF6WindowSystem (opcional, só para o desfoque).
 
 **Compilação:** cmake ≥ 3.21, ninja, qt6-base-dev, qt6-declarative-dev,

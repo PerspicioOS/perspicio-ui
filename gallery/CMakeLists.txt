@@ -14,6 +14,7 @@ qt_add_qml_module(perspicio-ui-gallery
         qml/FieldsPage.qml
         qml/MenusPage.qml
         qml/DialogsPage.qml
+        qml/FileDialogPage.qml
         qml/StructurePage.qml
         qml/TypographyPage.qml
         qml/ColorsPage.qml

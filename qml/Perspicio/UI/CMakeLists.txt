@@ -2,6 +2,12 @@
 set(PUI_SRC ${PROJECT_SOURCE_DIR}/src)
 
 set_source_files_properties(theme/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+# Peças internas do PFileDialog: não ficam visíveis para os apps
+set_source_files_properties(
+    dialogs/filedialog/FileDialogIcon.qml
+    dialogs/filedialog/FileDialogIconButton.qml
+    dialogs/filedialog/FileDialogChoice.qml
+    PROPERTIES QT_QML_INTERNAL_TYPE TRUE)
 
 # O próprio plugin é a biblioteca do módulo (um único .so instalado, sem soname público):
 # nenhum app liga diretamente com ele, todos usam "import Perspicio.UI".
@@ -11,7 +17,14 @@ qt_add_qml_module(perspicioui
     OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qml/Perspicio/UI
     PLUGIN_TARGET perspicioui
     CLASS_NAME PerspicioUIPlugin
+    # Plugin próprio (src/plugin.cpp): registra também o provedor de ícones "perspicio-icon"
+    NO_GENERATE_PLUGIN_SOURCE
+    NO_PLUGIN_OPTIONAL
     SOURCES
+        ${PUI_SRC}/plugin.cpp
+        ${PUI_SRC}/iconprovider.h ${PUI_SRC}/iconprovider.cpp
+        ${PUI_SRC}/filelisting.h ${PUI_SRC}/filelisting.cpp
+        ${PUI_SRC}/filedialogmodel.h ${PUI_SRC}/filedialogmodel.cpp
         ${PUI_SRC}/windowblur.h ${PUI_SRC}/windowblur.cpp
         ${PUI_SRC}/roundedregion.h ${PUI_SRC}/roundedregion.cpp
         ${PUI_SRC}/systempreferences.h ${PUI_SRC}/systempreferences.cpp
@@ -38,6 +51,10 @@ qt_add_qml_module(perspicioui
         dialogs/ConfirmDialog.qml
         dialogs/TextInputDialog.qml
         dialogs/AboutDialog.qml
+        dialogs/PFileDialog.qml
+        dialogs/filedialog/FileDialogIcon.qml
+        dialogs/filedialog/FileDialogIconButton.qml
+        dialogs/filedialog/FileDialogChoice.qml
         layouts/Sidebar.qml
         layouts/SidebarItem.qml
         layouts/SidebarSection.qml

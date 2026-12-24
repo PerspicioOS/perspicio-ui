@@ -12,6 +12,7 @@ GlassWindow {
         { name: qsTr("Campos e progresso"),   file: "FieldsPage.qml" },
         { name: qsTr("Menus"),                file: "MenusPage.qml" },
         { name: qsTr("Caixas de diálogo"),    file: "DialogsPage.qml" },
+        { name: qsTr("Seletor de arquivos"),  file: "FileDialogPage.qml" },
         { name: qsTr("Estrutura"),            file: "StructurePage.qml" },
         { name: qsTr("Tipografia"),           file: "TypographyPage.qml" },
         { name: qsTr("Cores e estados"),      file: "ColorsPage.qml" },

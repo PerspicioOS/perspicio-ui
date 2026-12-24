@@ -1,4 +1,4 @@
-# Testes do Perspicio UI 0.1.1
+# Testes do Perspicio UI 0.1.3
 
 ## Testes automatizados (no projeto)
 
@@ -6,7 +6,29 @@
 |---|---|---|
 | `native` (QtTest, C++) | região arredondada do desfoque (cantos, simetria, raio limitado) e leitura do `kdeglobals` (6 casos + arquivo ausente) | `ctest -R native` (roda também ao gerar o .deb) |
 | `blur` (QtTest, C++) | o desfoque só é reenviado ao KWin quando algo muda; efeito indisponível e de volta | `ctest -R blur` (roda também ao gerar o .deb) |
-| `quick` (Qt Quick Test) | valores do tema iguais aos do Fine/Iris, claro e escuro, vidro 74/95%, animações reduzidas, botões com mouse e teclado, avisos, progresso, diálogos (seleção do nome sem extensão, texto vazio recusado), barra lateral, estado vazio, separador e, desde a 0.1.1, os comportamentos de economia (animação só na tela, contorno e diálogos sob demanda, ícones sob demanda). 40 casos | `ctest -R quick --output-on-failure` |
+| `filedialog` (QtTest, C++) | leitura de pastas (ordem natural, arquivos especiais, ocultos, cancelamento), locais e dispositivos, modelo (filtros em memória, seleção, nomes ao salvar), disco lento sem travar, troca de pasta no meio da leitura, 20.000 arquivos sem travar, linhas de leitura que terminam sozinhas, ícones | `ctest -R filedialog` |
+| `quick` (Qt Quick Test) | valores do tema iguais aos do Fine/Iris, claro e escuro, vidro 74/95%, animações reduzidas, botões com mouse e teclado, avisos, progresso, diálogos (seleção do nome sem extensão, texto vazio recusado), barra lateral, estado vazio, separador e, desde a 0.1.1, os comportamentos de economia (animação só na tela, contorno e diálogos sob demanda, ícones sob demanda) e, desde a 0.1.3, o `PFileDialog` (modos, filtros, teclado, seleção múltipla, sobrescrita, cancelamento, última pasta). 58 casos | `ctest -R quick --output-on-failure` |
+
+## O que foi executado na 0.1.3
+
+Mesmo ambiente das versões anteriores (Ubuntu 24.04 com Qt 6.4.2, mais Qt 6.12.1 via PySide6),
+sem Debian 13: o acesso aos servidores do Debian continua bloqueado aqui.
+
+| # | Teste | Resultado |
+|---|---|---|
+| 1 | Compilação completa (módulo, Gallery, testes), Qt 6.4.2* | ✓ sem erros nem avisos |
+| 2 | Testes C++ `native`, `blur` e `filedialog` (novo, 20 casos) | ✓ todos (1 pulado: pasta sem permissão, pois aqui se roda como root) |
+| 3 | Testes QML do `PFileDialog` (18 casos) no módulo compilado, Qt 6.4.2* | ✓ 20/20 (com início e fim) |
+| 4 | Os 40 testes QML anteriores contra a 0.1.3, Qt 6.12.1 | ✓ 40/40 |
+| 5 | Pasta com 20.000 arquivos | ✓ lida em ~150 ms, maior pausa da interface ~11 ms |
+| 6 | Disco lento simulado (1,2 s por leitura) | ✓ a interface continua respondendo; nada espera o disco |
+| 7 | Pixel a pixel 0.1.2 × 0.1.3, 8 páginas da Gallery, claro e escuro | ✓ 0 pixels diferentes em 16 telas |
+| 8 | Compatibilidade: `qmllint` nos 12 apps atuais contra a 0.1.2 e a 0.1.3 | ✓ 0 avisos novos |
+| 9 | Capturas do `PFileDialog` em todos os modos, claro e escuro | ✓ conferidas |
+
+\* No Qt 6.4 a versão mínima foi rebaixada numa cópia só para testar; o `GlassDialog` precisou
+de um import a mais nessa cópia (no Qt 6.8 do Debian 13 não precisa). O projeto continua
+exigindo Qt 6.7 ou mais novo.
 
 ## O que foi executado na 0.1.1
 
@@ -34,6 +56,9 @@ empacotamento. O projeto exige Qt 6.7 ou mais novo, e **esses pacotes de teste n
 entregues**: um módulo QML compilado com um Qt não funciona com outro.
 
 ## O que NÃO foi testado (fazer no notebook)
+
+- **0.1.3:** o `PFileDialog` com pendrive e HD externo de verdade, no Wayland do KDE, e a
+  compilação automática no GitHub (que agora roda também o teste `filedialog`).
 
 - **Gerar o .deb da 0.1.1 no Debian 13** (`./build-deb.sh`) e **abrir os 12 apps** com ele
   instalado. A compatibilidade foi verificada por análise do QML de cada app, não rodando os

@@ -10,6 +10,7 @@ Build-Depends: debhelper-compat (= 13),
                qt6-declarative-dev (>= 6.7),
                qt6-declarative-dev-tools (>= 6.7),
                libkf6windowsystem-dev,
+               qt6-svg-plugins,
                qml6-module-qtquick,
                qml6-module-qtquick-controls,
                qml6-module-qtquick-layouts,
@@ -32,7 +33,8 @@ Depends: ${shlibs:Depends}, ${misc:Depends},
          qml6-module-qtquick-layouts,
          qml6-module-qtquick-templates,
          qml6-module-qtquick-window,
-         qml6-module-qtqml-workerscript
+         qml6-module-qtqml-workerscript,
+         qt6-svg-plugins
 Description: Perspicio UI - biblioteca de interfaces do Perspicio OS (módulo QML)
  Componentes visuais compartilhados pelos aplicativos nativos do Perspicio OS:
  tema claro e escuro, janela Liquid Glass com desfoque do KWin, barra de

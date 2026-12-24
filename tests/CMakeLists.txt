@@ -18,6 +18,16 @@ target_link_libraries(tst_blur PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Test)
 add_test(NAME blur COMMAND tst_blur)
 set_tests_properties(blur PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+# C++: leitura de pastas, modelo e ícones do PFileDialog
+add_executable(tst_filedialog tst_filedialog.cpp
+    ${PROJECT_SOURCE_DIR}/src/filelisting.cpp
+    ${PROJECT_SOURCE_DIR}/src/filedialogmodel.cpp
+    ${PROJECT_SOURCE_DIR}/src/iconprovider.cpp)
+target_include_directories(tst_filedialog PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(tst_filedialog PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test)
+add_test(NAME filedialog COMMAND tst_filedialog)
+set_tests_properties(filedialog PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+
 # QML: valores do tema e comportamento dos componentes
 add_executable(tst_quick tst_quick.cpp)
 target_link_libraries(tst_quick PRIVATE Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::QuickTest)
