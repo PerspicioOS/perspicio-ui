@@ -16,7 +16,7 @@ ApplicationWindow {
     readonly property int innerCornerRadius: squareCorners ? 0 : Theme.radius - 1
     readonly property bool blurAvailable: blur.available
 
-    property color frameColor: Theme.windowBg     // Iris em tela cheia: Theme.immersiveBg
+    property color frameColor: Theme.windowBackground(blurAvailable)     // Iris em tela cheia: Theme.immersiveBg
     property bool frameBorder: true
     property bool resizable: true
 

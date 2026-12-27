@@ -1,14 +1,39 @@
-# Testes do Perspicio UI 0.1.4
+# Testes do Perspicio UI 0.1.5
 
 ## Testes automatizados (no projeto)
 
 | Teste | O que verifica | Como rodar |
 |---|---|---|
 | `native` (QtTest, C++) | região arredondada do desfoque (cantos, simetria, raio limitado) e leitura do `kdeglobals` (6 casos + arquivo ausente) | `ctest -R native` (roda também ao gerar o .deb) |
-| `blur` (QtTest, C++) | o desfoque só é reenviado ao KWin quando algo muda; efeito indisponível e de volta | `ctest -R blur` (roda também ao gerar o .deb) |
+| `blur` (QtTest, C++) | região inteira nos cantos retos, geometria agrupada, atualização sem mouse (QWindow e Qt Quick software), descoberta inicial, reconsulta limitada, troca de janela | `ctest -R blur` (roda também ao gerar o .deb) |
 | `no_test_hooks_in_runtime` (CMake) | o plugin distribuído não contém a simulação de disco lento | `ctest -R no_test_hooks` |
 | `filedialog` (QtTest, C++) | desde a 0.1.4, a consulta de nome fora da linha da interface e a condição de corrida da leitura (dados e seleção descartados ao mudar de pasta, navegação rápida, descarte de leituras antigas, sobrescrita sem depender de filtros); leitura de pastas (ordem natural, arquivos especiais, ocultos, cancelamento), locais e dispositivos, modelo (filtros em memória, seleção, nomes ao salvar), disco lento sem travar, troca de pasta no meio da leitura, 20.000 arquivos sem travar, linhas de leitura que terminam sozinhas, ícones | `ctest -R filedialog` |
 | `quick` (Qt Quick Test) | valores do tema iguais aos do Fine/Iris, claro e escuro, vidro 74/95%, animações reduzidas, botões com mouse e teclado, avisos, progresso, diálogos (seleção do nome sem extensão, texto vazio recusado), barra lateral, estado vazio, separador e, desde a 0.1.1, os comportamentos de economia (animação só na tela, contorno e diálogos sob demanda, ícones sob demanda) e, desde a 0.1.3, o `PFileDialog` (modos, filtros, teclado, seleção múltipla, sobrescrita, cancelamento, última pasta e, desde a 0.1.4, Open, Save e SelectFolder bloqueados durante a leitura e a consulta de nome, sobrescrita ligada à leitura). 76 casos | `ctest -R quick --output-on-failure` |
+
+## Candidata 0.1.5~teste1 (26/12/2026)
+
+Compilação Release do módulo com Qt 6.8.2, KF6WindowSystem e KWayland no Debian 13;
+o módulo e os testes foram compilados com CMake/Ninja. A Gallery não foi compilada
+nesta revisão, pois não é necessária para validar a biblioteca nos apps nativos.
+
+- `ctest --output-on-failure`: 5/5 grupos (native, blur, filedialog, quick,
+  no_test_hooks_in_runtime). O teste de desfoque usa KWindowEffects simulado e os
+  ciclos de atualização reais do Qt, incluindo o renderizador software.
+- O pacote local amd64 foi extraído em uma pasta isolada, seus arquivos foram
+  conferidos e o teste do tema foi executado contra a cópia instalada: 10/10
+  incluindo a preparação e a limpeza.
+- A versão Debian `0.1.5~teste1` é maior que 0.1.4 e menor que 0.1.5. Isso permite
+  testar por instalação local e receber posteriormente a versão oficial pelo
+  atualizador normal, sem ter que forçar uma reinstalação.
+- Pendente antes de publicar: validar o desfoque quadro a quadro na Perspicio Shell
+  real com KWin/Wayland, especialmente PConfig e Pulse (software), Fine, PNotes,
+  PMusic, restauração e tela cheia, sem mover o mouse; confirmar também consumo e
+  comportamento em monitores com escala diferente. O ambiente offscreen não
+  reproduz o desfoque efetivo nem o protocolo Wayland do compositor.
+
+O pacote de ensaio é privado, montado a partir da instalação CMake; não é uma
+release assinada/atestada pelo fluxo oficial. O código-fonte permanece preparado
+para o empacotamento Debian normal.
 
 ## O que foi executado na revisão da 0.1.4
 
@@ -124,8 +149,8 @@ entregues**: um módulo QML compilado com um Qt não funciona com outro.
 
 1. **Desfoque só no KWin.** Em outro compositor o fundo fica a 95%. Veja
    [COMPOSITOR.md](COMPOSITOR.md).
-2. **`Theme.blur` é global**: apps com várias janelas usam o mesmo nível de transparência
-   em todas.
+2. **`Theme.blur` é global** para compatibilidade com consumidores antigos; a moldura
+   padrão da GlassWindow usa a disponibilidade da própria janela.
 3. **Ícones de barra são caracteres Unicode**; a aparência depende da fonte instalada.
 4. **Contorno de foco, caixa de seleção, botão de alternância, dica de ferramenta e diálogos
    de informação, alerta e erro** são propostas: aguardam aprovação visual (os quatro últimos
@@ -137,3 +162,28 @@ entregues**: um módulo QML compilado com um Qt não funciona com outro.
    continua funcionando).
 8. **Traduções**: os textos usam `qsTr`, mas ainda não há arquivos de tradução; o idioma é
    português.
+
+## Candidata 0.1.5~teste2
+
+- Qt 6.8.2, KF6WindowSystem 6.13 e KWayland 6.3.4 em Debian 13 amd64.
+- `ctest --output-on-failure`: 5/5 grupos aprovados. Teste de blur: 12/12
+  (inclui preparação e limpeza). Os testes novos inspecionam a região no
+  primeiro quadro maximizado e no primeiro quadro redimensionado.
+- Controle: os mesmos dois testes novos com a implementação da tentativa
+  0.1.5~teste1 falharam (região antiga em ambos os primeiros quadros).
+- Pacote extraído e integridade de 37 arquivos verificada. Sem símbolos
+  indefinidos ou biblioteca faltante na inspeção de vínculos em Debian 13.
+  Teste QML de tema contra a instalação extraída: 10/10.
+- Pendente: execução visual real e nova captura WAYLAND_DEBUG para validar
+  atomicidade do protocolo. O ambiente de compilação não permite sockets
+  Unix do Wayland. Não publicado; Gallery não compilada.
+
+## Versão estável 0.1.5
+
+- A implementação da candidata 0.1.5~teste2 foi mantida integralmente.
+  A correção visual foi aprovada pelo usuário em seu computador.
+- Apenas o versionamento do pacote e a documentação foram atualizados.
+  Os resultados da candidata acima são históricos; a compilação oficial
+  Debian 13 deve ser realizada pelo workflow de release.
+- Não se afirma uma nova captura do protocolo Wayland nem uma nova
+  validação completa da Gallery no ambiente real.

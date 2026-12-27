@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 find . -type f -exec touch {} +
 
 sudo apt install -y build-essential debhelper dpkg-dev fakeroot cmake ninja-build pkg-config \
-    qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools libkf6windowsystem-dev
+    qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools libkf6windowsystem-dev kwayland-dev
 
 dpkg-buildpackage -us -uc -b
 

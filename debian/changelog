@@ -1,3 +1,40 @@
+perspicio-ui (0.1.5) unstable; urgency=medium
+
+  * Consolida a candidata 0.1.5~teste2 aprovada pelo usuário, com as
+    correções de sincronização da região de desfoque no Qt Quick e Wayland.
+  * Sem alterações de código, API pública ou aparência em relação à teste2.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Sun, 27 Dec 2026 20:42:57 -0300
+
+perspicio-ui (0.1.5~teste2) unstable; urgency=medium
+
+  * Sincroniza a região do desfoque antes do desenho de cada quadro Qt Quick
+    em que há alteração pendente. O estado nativo maximizado/tela cheia
+    prevalece sobre o binding QML do raio.
+  * Regressão: valida a região já no primeiro quadro redimensionado ou
+    maximizado, inclusive com o raio anterior. Sem redesenho periódico.
+  * Diagnóstico Wayland no Debian 13: região de 1000x680 enviada no início
+    da maximização e região de 1366x740 pendente até o próximo commit.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Sun, 27 Dec 2026 08:35:00 -0300
+
+perspicio-ui (0.1.5~teste1) unstable; urgency=medium
+
+  * Corrige o fluxo de atualização do vidro fosco ao maximizar, restaurar,
+    redimensionar ou recriar uma janela; região inteira para cantos retos,
+    atualização agrupada sem atraso fixo e pedido explícito de novo quadro.
+  * Wayland: no renderizador software do Qt Quick, envia o estado pendente da
+    superfície depois do quadro, inclusive quando não houve pixels alterados.
+    KWayland é usado no pacote Debian, sem alterações na configuração do KWin.
+  * Inicia a descoberta do desfoque mais cedo e faz duas reconsultas limitadas
+    na abertura, sem processamento periódico quando a janela está parada.
+  * A moldura padrão da GlassWindow usa a disponibilidade de sua própria
+    janela; mantém Theme.blur, a API e as cores/opacidades já aprovadas.
+  * Testes de regressão de geometria, novo quadro sem entrada do usuário,
+    descoberta do compositor, ciclo da janela e transparência por janela.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Sat, 26 Dec 2026 10:56:00 -0300
+
 perspicio-ui (0.1.4) unstable; urgency=medium
 
   * PFileDialog: corrige a condição de corrida durante a leitura assíncrona.

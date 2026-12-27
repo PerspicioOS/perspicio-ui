@@ -37,8 +37,14 @@ QtObject {
     // ---------- Cores (Fine 0.1.3) ----------
     // Fundo translúcido (efeito "vidro"): 74% com desfoque, 95% sem desfoque
     readonly property real glassOpacity: blur && !reduceTransparency ? 0.74 : 0.95
-    readonly property color windowBg: dark ? Qt.rgba(0.09, 0.10, 0.12, glassOpacity)
-                                           : Qt.rgba(0.97, 0.97, 0.98, glassOpacity)
+    // Mantém a API Theme.windowBg para os aplicativos existentes; cada GlassWindow
+    // usa a disponibilidade da sua própria superfície, não a de outra janela.
+    function windowBackground(blurAvailable: bool): color {
+        const alpha = blurAvailable && !reduceTransparency ? 0.74 : 0.95
+        return dark ? Qt.rgba(0.09, 0.10, 0.12, alpha)
+                    : Qt.rgba(0.97, 0.97, 0.98, alpha)
+    }
+    readonly property color windowBg: windowBackground(blur)
     readonly property color sidebarBg: dark ? Qt.rgba(1, 1, 1, 0.05)
                                             : Qt.rgba(0, 0, 0, 0.035)
     readonly property color hover: dark ? Qt.rgba(1, 1, 1, 0.08)

@@ -4,6 +4,7 @@ import Perspicio.UI
 
 // Garante que os valores do tema continuam iguais aos aprovados no Fine 0.1.3 / Iris 0.1.0.
 TestCase {
+    id: tc
     name: "Theme"
 
     function fuzzy(a, b) { return Math.abs(a - b) < 0.002 }
@@ -79,6 +80,25 @@ TestCase {
         Theme.reduceTransparency = false
         Theme.blur = false
         fuzzyCompare(Theme.windowBg.a, 0.95, 0.002)
+    }
+
+    Component { id: glassWindow; GlassWindow { width: 200; height: 150; visible: false } }
+
+    function test_localWindowBackground() {
+        Theme.scheme = "dark"
+        // Theme.blur ainda existe para os apps antigos, mas não deve clarear a
+        // moldura de uma GlassWindow cuja própria superfície não tem desfoque.
+        const win = createTemporaryObject(glassWindow, tc)
+        verify(win !== null)
+        verify(!win.blurAvailable)
+        Theme.blur = true
+        fuzzyCompare(Theme.windowBg.a, 0.74, 0.002)
+        fuzzyCompare(win.frameColor.a, 0.95, 0.002)
+        fuzzyCompare(Theme.windowBackground(true).a, 0.74, 0.002)
+        Theme.reduceTransparency = true
+        fuzzyCompare(Theme.windowBackground(true).a, 0.95, 0.002)
+        Theme.scheme = "light"
+        verify(sameColor(win.frameColor, 0.97, 0.97, 0.98, 0.95))
     }
 
     function test_fixedColors() {

@@ -1,19 +1,19 @@
 #pragma once
 #include <QObject>
 #include <QPointer>
+#include <QRegion>
 #include <QTimer>
 #include <QWindow>
 #include <QtQml/qqmlregistration.h>
 
-// Perspicio UI — fundo desfocado ("vidro fosco") atrás da janela, usando o efeito de desfoque
-// do KWin (KDE). Funciona no Wayland e no X11 enquanto o compositor for o KWin.
-// Sem o KWin, available fica falso e o Theme usa um fundo mais firme (95% em vez de 74%).
+// Perspicio UI — vidro fosco atrás da janela, pelo compositor (KWin).
+// Sem desfoque disponível, a GlassWindow usa fundo a 95%, em vez de 74%.
 class WindowBlur : public QObject
 {
     Q_OBJECT
     QML_ELEMENT
     Q_PROPERTY(QWindow *window READ window WRITE setWindow NOTIFY windowChanged)
-    Q_PROPERTY(int radius READ radius WRITE setRadius NOTIFY radiusChanged)   // cantos (0 = quadrado)
+    Q_PROPERTY(int radius READ radius WRITE setRadius NOTIFY radiusChanged)
     Q_PROPERTY(bool available READ available NOTIFY availableChanged)
 
 public:
@@ -32,17 +32,30 @@ signals:
     void radiusChanged();
     void availableChanged();
 
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
 private:
     void schedule();
     void scheduleForced();
-    void apply();
+    void dispatch();
+    void apply(bool beforeFrame);
+    void prepareSoftwareCommit(QWindow *window);
+    void updateAvailability(bool available);
+    void requestFrame(QWindow *window);
 
     QPointer<QWindow> m_window;
     int m_radius = 0;
     bool m_available = false;
-    // Última região enviada ao KWin (0.1.1: não reenvia a mesma região à toa)
-    QSize m_appliedSize;
-    int m_appliedRadius = -1;
+    // Região vazia com efeito ligado significa a superfície inteira (cantos retos).
+    QRegion m_appliedRegion;
+    bool m_sentRegion = false;
     bool m_force = true;
+    bool m_dirty = true;
     QTimer m_timer;
+    // O protocolo Wayland é descoberto assincronamente. Só tentamos de novo durante
+    // a abertura/recriação da superfície; nunca há um cronômetro periódico.
+    QTimer m_retryTimer;
+    int m_retriesLeft = 0;
+    QMetaObject::Connection m_softwareCommit;
 };

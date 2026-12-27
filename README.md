@@ -5,7 +5,7 @@ componentes visuais compartilhados por todos os aplicativos nativos.
 
 > O Fine estabeleceu o padrão. O Iris demonstrou sua aplicação. O Perspicio UI o consolida.
 
-- Versão: **0.1.4**
+- Versão: **0.1.5 (estável)**
 - Módulo QML: **`Perspicio.UI`**
 - Repositório: https://github.com/PerspicioOS/perspicio-ui
 - Licença: **[MIT](LICENSE)**. Use, altere, redistribua e venda à vontade, inclusive em projetos
@@ -38,6 +38,10 @@ pixels diferentes (veja [docs/TESTS.md](docs/TESTS.md)).
 | Estrutura | `Sidebar`, `SidebarItem`, `SidebarSection`, `GlassPanel`, `Separator`, `EmptyState` |
 
 ![Perspicio UI Gallery](docs/images/gallery-p0-claro.png)
+
+**0.1.5:** atualização do desfoque sincronizada com o novo quadro (inclusive no Wayland
+com renderizador software), região de superfície inteira quando maximizada e transparência
+por janela. A candidata teste2 foi aprovada pelo usuário em seu computador; a versão estável preserva sua implementação.
 
 **0.1.4:** correção de uma condição de corrida no `PFileDialog`: enquanto uma pasta é lida,
 nada da pasta anterior pode ser confirmado.
@@ -128,10 +132,10 @@ perspicio-ui/
 **Execução:** Qt 6.7 ou mais novo (Debian 13: 6.8): Core, Gui, Qml, Quick, QuickControls2.
 Também os módulos QML qtquick, controls, layouts, templates, window e workerscript, o
 plugin de imagens SVG do Qt (`qt6-svg-plugins`, para os ícones do `PFileDialog`) e o
-KF6WindowSystem (opcional, só para o desfoque).
+KF6WindowSystem e KWayland (para o desfoque e o envio do estado Wayland, no pacote oficial).
 
 **Compilação:** cmake ≥ 3.21, ninja, qt6-base-dev, qt6-declarative-dev,
-qt6-declarative-dev-tools e libkf6windowsystem-dev.
+qt6-declarative-dev-tools, libkf6windowsystem-dev e kwayland-dev.
 
 ## Versionamento
 
